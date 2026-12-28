@@ -51,20 +51,19 @@ async function api(method,path,body){
   if(!r.ok)throw Error('http_'+r.status);return r.json();
 }
 
-// ---------- ЗАГЛУШКА голосу. У фіналі: ElevenLabs mp3 + AnalyserNode для рота ----------
-const pickVoice=()=>window.speechSynthesis?speechSynthesis.getVoices().find(v=>/^uk/i.test(v.lang)):null;
-if(window.speechSynthesis)speechSynthesis.getVoices();
-function hum(ms){ // тихе чоловіче бурмотіння, якщо українського голосу немає
-  try{ac=ac||new AudioContext();ac.resume();const t0=ac.currentTime,end=t0+ms/1000,o=ac.createOscillator(),g=ac.createGain(),f=ac.createBiquadFilter(),f2=ac.createBiquadFilter(),a=ac.createAnalyser(),m=ac.createGain();
-    o.type='sawtooth';f.type='bandpass';f.Q.value=3;f2.type='lowpass';f2.frequency.value=1500;m.gain.value=.5;g.gain.value=0;o.connect(f).connect(f2).connect(g).connect(a).connect(m).connect(ac.destination);
-    for(let t=t0;t<end-.4;){const d=.11+Math.random()*.14;o.frequency.linearRampToValueAtTime(82+Math.random()*26,t+d);f.frequency.linearRampToValueAtTime(320+Math.random()*620,t+d*.6);g.gain.setTargetAtTime(.9,t,.02);g.gain.setTargetAtTime(.05,t+d*.7,.025);t+=d+(Math.random()<.13?.38:.02)}
-    g.gain.setTargetAtTime(0,end-.3,.05);o.start(t0);o.stop(end);const b=new Float32Array(1024);O.voice(()=>{a.getFloatTimeDomainData(b);let s=0;for(const x of b)s+=x*x;return Math.min(1,Math.sqrt(s/1024)*4.5)})}catch(e){O.voice(null)}
-  return wait(ms).then(()=>O.voice(null));
+// ---------- голос: один <audio>, рот рухається за його гучністю ----------
+const audio=new Audio(),level=(()=>{let an=null,buf;return{
+  open(){if(!an){ac=new AudioContext();an=ac.createAnalyser();an.fftSize=1024;buf=new Float32Array(an.fftSize);ac.createMediaElementSource(audio).connect(an).connect(ac.destination);
+    audio.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';audio.play().catch(()=>{})}ac.resume()},
+  now(){an.getFloatTimeDomainData(buf);let s=0;for(const x of buf)s+=x*x;return Math.max(0,Math.min(1,(Math.sqrt(s/buf.length)-.012)*5))}}})(); // нижче .012 - шум паузи, рот закритий
+// Програє до кінця. mouth: рухати рот (стан speak)
+async function play(url,mouth){
+  audio.src=url;if(mouth)O.voice(level.now);
+  const done=new Promise((ok,no)=>{audio.onended=ok;audio.onerror=()=>no(Error('audio '+url))});done.catch(()=>{});
+  try{await audio.play();if(mouth)O.set('speak');await Promise.race([done,wait(120000)])}finally{audio.pause();if(mouth)O.voice(null)}
 }
-function say(text){
-  const v=pickVoice();if(!v)return hum(Math.max(9000,text.length*62));
-  return new Promise(res=>{const u=new SpeechSynthesisUtterance(text);let on=false;u.voice=v;u.lang='uk-UA';u.pitch=.55;u.rate=.88;u.onstart=()=>on=true;u.onend=res;u.onerror=()=>on?res():hum(9000).then(res);speechSynthesis.cancel();speechSynthesis.speak(u);setTimeout(()=>{if(!on){speechSynthesis.cancel();hum(9000).then(res)}},2500);setTimeout(res,60000)});
-}
+// Довга тиша - фраза-заповнювач, не та сама двічі поспіль
+let fill=0;const filler=()=>{fill=(fill+1+(Math.random()*5|0))%6;return play(`audio/filler-${fill+1}.mp3`).catch(()=>{})};
 // ---------- тренування характеру: журнал, оцінки, побажання ----------
 let log=[],wish='';
 const pull=async()=>{const t=await api('GET','/training');log=t.answers;wish=t.wish};
@@ -89,15 +88,16 @@ $('go').onclick=async()=>{
   if(busy||!O)return;const q=$('ask').value.trim();
   if(!q){$('msg').textContent='Спершу напиши своє питання.';$('ask').focus();return}
   if(card===null){$('msg').textContent='Обери карту, яка тобі випала.';Q.focus();return}
-  try{ac=ac||new AudioContext();ac.resume()}catch{}
+  level.open();
   $('msg').textContent='';busy=true;$('go').disabled=true;const c=DECK[card];
   if(O.state==='sleep'){O.set('wake');await wait(2800)}
   if(innerWidth/innerHeight<1.15)scrollTo({top:0,behavior:'smooth'});
   O.set('think');
   try{
-    const [r]=await Promise.all([api('POST','/oracle',{question:q,card:c.i}),wait(4000)]);
-    await pull();const text=log.find(x=>x.id===r.id).answer; // лише для голосу-заглушки, на етапі 3 буде r.audioUrl
-    O.set('speak');await say(text);
+    let ready=false;const got=Promise.all([api('POST','/oracle',{question:q,card:c.i}),wait(4000)]);got.catch(()=>{}).then(()=>ready=true);
+    await Promise.race([got,wait(7000)]);if(!ready)await filler();
+    const [r]=await got;if(!r.audioUrl)throw Error('no audio');
+    await play(r.audioUrl,true);
     $('ask').value='';$('ask').oninput();card=null;chosen();
   }catch(e){console.error(e);$('msg').textContent='Куля затуманилась. Запитай ще раз.'}
   O.set('idle');busy=false;$('go').disabled=false;

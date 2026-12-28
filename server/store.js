@@ -4,7 +4,8 @@ import { fileURLToPath } from 'node:url';
 
 const DIR = process.env.KOZA_DATA || fileURLToPath(new URL('../data', import.meta.url));
 const ANSWERS = DIR + '/answers.jsonl', TRAINING = DIR + '/training.json';
-mkdirSync(DIR, { recursive: true });
+export const VOICES = DIR + '/audio';
+mkdirSync(VOICES, { recursive: true });
 
 const answers = []; // від старих до нових
 if (existsSync(ANSWERS)) {

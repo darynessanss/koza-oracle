@@ -3,7 +3,7 @@ import express from 'express';
 import { fileURLToPath } from 'node:url';
 import { health } from './health.js';
 import { oracle } from './oracle.js';
-import { getTraining, setMark, setWish } from './store.js';
+import { getTraining, setMark, setWish, VOICES } from './store.js';
 
 const HOST = '127.0.0.1'; // лише цей ноутбук, не 0.0.0.0
 const PORT = Number(process.env.PORT) || 3000;
@@ -34,6 +34,7 @@ app.patch('/api/training/:id', (req, res) => {
   r ? res.json(r) : res.status(404).json({ error: 'not_found' });
 });
 app.use('/api', (req, res) => res.status(404).json({ error: 'not_found' }));
+app.use('/audio', express.static(VOICES)); // відповіді; запасні записи лежать у public/audio
 app.use(express.static(fileURLToPath(new URL('../public', import.meta.url))));
 
 app.use((err, req, res, next) => { // без стека й подробиць у відповіді

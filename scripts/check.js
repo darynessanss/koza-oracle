@@ -27,7 +27,7 @@ const out = [];
 const print = s => { console.log(s); out.push(s); };
 try {
   for (const [i, [question, name, look]] of Q.entries()) {
-    const r = await call('/api/oracle', { question, card: DECK.findIndex(c => c.n === name) });
+    const r = await call('/api/oracle', { question, card: DECK.findIndex(c => c.n === name), silent: true });
     const a = (await call('/api/training')).answers.find(x => x.id === r.id);
     const n = a.answer.split(/\s+/).filter(w => /[\p{L}\p{N}]/u.test(w)).length, low = a.answer.toLowerCase().replace(/[’ʼ]/g, "'"), bad = [];
     if (r.source !== 'live') bad.push('запасна відповідь: ' + a.why);
