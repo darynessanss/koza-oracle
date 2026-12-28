@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="uk"><head><meta charset="utf-8"><title>Коза Оракул 2027</title>
+<meta name="claude:search" content="Коза Оракул 2027: a one-screen tarot oracle in Ukrainian. A realistic animated goat with white red-tipped horns sits behind a crystal ball in a red neon tunnel with floating cards. In frosted-glass boxes the visitor types a question, finds one of 78 tarot cards in a searchable dropdown and hears an answer. Fortune teller, tarot reading, New Year party page.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Forum&family=Montserrat:wght@500;600;700;800&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#14020a;--ink:#fff6f1;--soft:#e9cfcb;--gold:#ffcf73;--r:38px}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.4 Montserrat,"Segoe UI",system-ui,sans-serif;overflow:hidden}
+h1{font:400 clamp(34px,3.5vw,54px)/1.05 Forum,Georgia,serif;margin:0}
+h2{font-size:17px;font-weight:700;margin:0;line-height:1.25}
+p{margin:0}button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+/* преміум-скло: блюр сцени, темний центр, світіння по краях */
+.glass{position:relative;border-radius:var(--r);background:radial-gradient(95% 120% at 45% 45%,#3a0f1694 20%,#7c2a2f80 62%,#ffa98a66 100%);-webkit-backdrop-filter:blur(30px) saturate(1.7) brightness(1.35);backdrop-filter:blur(30px) saturate(1.7) brightness(1.35);box-shadow:inset 0 0 0 1px #ffe4da73,inset 0 1.5px 2px #fff8,inset 0 0 16px #ffe0d459,inset 0 0 52px #ffb59a59,0 18px 50px #0008}
+.pill{min-height:44px;border:0;border-radius:99px;padding:0 17px;background:#ffe4da17;box-shadow:inset 0 0 0 1px #ffe0d638,inset 0 0 14px #ffc6b01f;font-weight:600;font-size:14px;transition:background .2s}
+.pill:hover{background:#ffe4da2e}.pill[aria-pressed=true],.pill[aria-pressed=true]:hover{background:#fff6f1;color:#4a0a16;box-shadow:0 0 22px #ffb59a80}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+main{position:fixed;inset:0 0 0 auto;width:min(41%,580px);padding:clamp(14px,3vh,36px) clamp(16px,2.6vw,44px) clamp(10px,1.8vh,20px) 4px;display:flex;flex-direction:column;gap:clamp(10px,1.6vh,16px)}
+header{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;justify-content:space-between;padding:0 6px 2px}
+#st{font-size:14px;font-weight:600;color:var(--soft);display:flex;gap:9px;align-items:center}
+#st::before{content:"";flex:none;width:9px;height:9px;border-radius:9px;background:var(--dot,#8fb9d4);box-shadow:0 0 12px 3px var(--dot,#8fb9d4)}
+.box{padding:clamp(14px,2.1vh,22px) 22px}
+.top{display:flex;justify-content:space-between;gap:12px;margin-bottom:12px}.top span{font-size:14px;color:var(--soft)}
+textarea,.find{width:100%;border:0;background:#1703098c;box-shadow:inset 0 0 0 1px #ffd9cc2e,inset 0 2px 12px #0007;border-radius:22px}
+textarea{display:block;height:clamp(66px,12vh,112px);resize:none;padding:14px 18px}
+textarea:focus,.find:focus-within{outline:0;box-shadow:inset 0 0 0 1.5px #ffd9cccc,0 0 26px #ff8f6b59}
+::placeholder{color:#d3b1ac;opacity:1}
+.find{display:flex;align-items:center;border-radius:99px;padding:0 6px 0 18px;min-height:52px}
+.find>svg{flex:none;width:19px;margin-right:11px}
+.find input{flex:1;height:52px;border:0;background:none;outline:0}
+#tg{flex:none;width:42px;height:42px;border:0;border-radius:50%;background:#ffe4da24;box-shadow:inset 0 0 0 1px #ffe0d640;display:grid;place-items:center}
+#tg svg{width:18px;transition:transform .25s}[aria-expanded=true]~#tg svg{transform:rotate(180deg)}
+svg.i{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#sel{display:flex;gap:20px;align-items:center;margin-top:16px;min-height:clamp(112px,20vh,176px)}
+#sel .art{flex:none;height:clamp(112px,20vh,176px);aspect-ratio:7/12}
+#sel b{display:block;font-size:20px;line-height:1.2;margin-bottom:4px}#sel p{color:var(--soft);font-size:15px;margin-bottom:12px}
+.fan{position:relative;flex:none;width:clamp(112px,19vh,168px);height:clamp(112px,20vh,176px)}#sel .fan .art{position:absolute;left:50%;margin-left:-22%;bottom:9%;height:72%;transform-origin:50% 120%}.fan .art:nth-child(1){transform:rotate(-15deg)}.fan .art:nth-child(3){transform:rotate(15deg)}
+.art{display:block;aspect-ratio:7/12;border-radius:7px;overflow:hidden;background:#f1e3c4;box-shadow:0 8px 22px #000a}.art>*{display:block;width:100%;height:100%;object-fit:cover}.art img{transform:scale(1.03)}
+#go{min-height:68px;border:0;border-radius:99px;padding:0 9px 0 28px;display:flex;align-items:center;justify-content:space-between;font-weight:700;font-size:18px;text-align:left;flex:none;background:radial-gradient(90px 90px at calc(100% - 42px) 50%,#ffd98a 0,#ff9a55cc 45%,#ff6a3a00 100%),linear-gradient(90deg,#4a0b16c9,#b5332fcc 60%,#ff8a4fd9);transition:filter .2s}
+#go:hover{filter:brightness(1.14)}#go:disabled{cursor:default;filter:saturate(.4) brightness(.8)}
+#go i{flex:none;width:50px;height:50px;border-radius:50%;background:#fff6ea40;box-shadow:inset 0 0 0 1px #fff9,inset 0 0 16px #fff6;display:grid;place-items:center}#go i svg{width:22px}
+#msg{color:#ffe0a3;font-weight:600;padding:0 8px}#msg:empty{display:none}
+#dbg{margin-top:auto;display:flex;flex-wrap:wrap;gap:0 14px;align-items:center;font-size:13px;color:var(--soft);padding:0 8px}
+#dbg button{background:none;border:0;padding:0;min-height:40px}#dbg #ol{color:var(--gold);font-weight:700}#dbg button:hover{color:#fff;text-decoration:underline}
+/* випадаюче вікно */
+#pop{position:absolute;z-index:5;display:none;flex-direction:column;gap:12px;padding:16px;border-radius:28px;background:radial-gradient(120% 120% at 50% 40%,#23070eeb 40%,#541620e0 85%,#c4604cb3 100%)}
+#pop.on{display:flex;animation:in .22s ease-out}@keyframes in{from{opacity:0;transform:translateY(-10px)}}
+#tabs{display:flex;flex-wrap:wrap;gap:7px}#tabs .pill{padding:0 14px}
+#deck{overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));grid-auto-rows:max-content;gap:14px 12px;padding:4px 6px 8px 4px;scrollbar-color:#e79c88 transparent;scrollbar-width:thin}
+#deck button{border:0;background:none;padding:6px 6px 8px;border-radius:14px;font-size:13px;font-weight:600;line-height:1.2;overflow-wrap:anywhere;text-align:center;transition:background .15s}
+#deck .art{width:100%;margin-bottom:8px;transition:transform .2s}#deck button:hover .art,#deck .act .art{transform:translateY(-4px)}
+#deck .act{background:#ffe4da26}#deck [aria-selected=true]{background:#fff6f1;color:#4a0a16}
+#deck p{grid-column:1/-1;color:var(--soft);padding:10px}
+#log{inset:auto 20px 20px auto;width:min(480px,calc(100% - 40px));max-height:72%;overflow:auto;color:var(--ink);border:0;padding:24px;margin:0;background:#2a0a10f2}#log::backdrop{background:#0007}
+#log label{font-weight:600;display:block;margin-bottom:8px}#log .hint,#log small,#log .none{color:var(--soft);font-size:14px}#log .hint{margin-top:8px}#log .marks{display:flex;gap:8px;margin-top:4px}#cp{margin-top:16px}.note{width:100%;min-height:46px;border:0;border-radius:99px;padding:0 18px;background:#170309;box-shadow:inset 0 0 0 1px #ffd9cc4d}#log article{border-top:1px solid #ffd9cc33;padding:12px 0;margin-top:12px;display:grid;gap:5px}
+@media(max-aspect-ratio:115/100){body{overflow:auto}#c{position:relative;height:62vh;height:62svh}main{position:relative;width:auto;margin-top:-34px;padding:0 16px 24px}header{padding-top:46px}}
+@media(max-aspect-ratio:115/100){main{background:linear-gradient(#14020a00,#3b0a14 90px,#14020a)}}
+</style>
+<canvas id="c" role="img" aria-label="Коза-Оракул у бургундовій мантії за магічною кулею"></canvas>
+<main>
+  <header><h1>Коза Оракул 2027</h1><p id="st" role="status">Оракул прокидається…</p></header>
+  <section class="glass box">
+    <div class="top"><h2><label for="ask">Твоє питання</label></h2><span id="cnt">0 / 300</span></div>
+    <textarea id="ask" maxlength="300" placeholder="Чого чекати від нової роботи?"></textarea>
+  </section>
+  <section class="glass box" id="cb">
+    <div class="top"><h2><label for="q">Карта, яка випала</label></h2><span>78 карт</span></div>
+    <div class="find"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+      <input id="q" role="combobox" aria-expanded="false" aria-controls="deck" aria-autocomplete="list" placeholder="Знайди карту" autocomplete="off">
+      <button id="tg" type="button" tabindex="-1" aria-label="Показати всі карти"><svg class="i" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button></div>
+    <div id="sel"></div>
+  </section>
+  <p id="msg" role="alert"></p>
+  <button id="go" class="glass"><span>Запитати Оракула</span><i><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></i></button>
+  <div id="dbg"><span>Тест:</span><button data-s="sleep">спить</button><button data-s="wake">прокидається</button><button data-s="think">думає</button><button data-s="speak">говорить</button><button id="ol">Тренування</button></div>
+  <div id="pop" class="glass"><div id="tabs"></div><div id="deck" role="listbox" aria-label="Карти Таро"></div></div>
+</main>
+<dialog id="log" class="glass"><div class="top"><h2>Тренування характеру</h2><button id="cl" class="pill" type="button">Закрити</button></div>
+  <label for="wish">Побажання до манери</label><textarea id="wish" placeholder="Наприклад: гумор ще чорніший, менше метафор"></textarea>
+  <p class="hint">Побажання, вдалі відповіді й зауваження додаються до кожного нового запиту.</p>
+  <div id="li"></div><button id="cp" class="pill" type="button">Скопіювати для чату</button></dialog>
+<script src="scene.js"></script>
+<script src="cards.js"></script>
+<script src="app.js"></script>
+</body></html>

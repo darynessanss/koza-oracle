@@ -1,0 +1,19 @@
+{
+  "name": "koza-oracle",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20.12"
+  },
+  "scripts": {
+    "start": "node server/index.js",
+    "voices": "node scripts/voices.js",
+    "spare": "node scripts/spare.js",
+    "check": "node scripts/check.js"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
+    "express": "^5.3.0"
+  }
+}
