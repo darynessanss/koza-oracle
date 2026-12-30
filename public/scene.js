@@ -1,7 +1,7 @@
 /* Коза-Оракул: оживлений рендер. Шари: тунель (код) -> карти (3D) -> Коза oracle.webp з маскою mask.webp, зони якої деформує шейдер.
    API: Oracle.init(canvas) -> {set(state), voice(fn 0..1), look(x,y)}; стани: sleep | wake | idle | think | speak
    voice - рот слухає звук у будь-якому стані, крім sleep; gesture(ім'я, сила) - короткий рух; focus({x,y}|null) - дивитися в точку, сильніше за look;
-   calm(true) - спокійний режим для важких питань
+   calm(true) - спокійний режим для важких питань. opt.fx 0..1 - межа паранормального в think (?fx=0 вимикає)
    Усі координати в шейдері - пікселі картинки 2100 x 1750. Нова картинка = нові координати очей, рота, кулі, свічок. */
 (() => {
 'use strict';
@@ -45,9 +45,9 @@ void main(){
   o=vec4(c,smoothstep(.42,.85,hz)*smoothstep(500.,1600.,p.y));
 }`;
 const FS=HEAD+`
-uniform sampler2D uImg,uMask,uBg,uCards;uniform vec2 uLid;uniform float uJaw,uGlow,uDark,uShade,uBr;
+uniform sampler2D uImg,uMask,uBg,uCards;uniform vec2 uLid,uEar;uniform float uFx,uFire;uniform float uJaw,uGlow,uDark,uShade,uBr;
 uniform vec4 uHead;   // x зсув, y зсув, нахил, поворот
-uniform vec4 uSw;     // сережки: ліва, права, вуха, ніс вниз
+uniform vec4 uSw;     // сережки: ліва, права, (вільне), ніс вниз; вуха окремо в uEar
 uniform vec2 uGaze;
 uniform vec4 uMode;   // дим у кулі, ваги: сон, спокій, вихор (думає), спіраль (говорить)
 uniform vec4 uPh;     // власні фази диму: дрейф, вихор, спіраль; w - наскільки дим заплив у кулю
@@ -70,7 +70,7 @@ void main(){
   float nose=el(q,vec2(1042,860),vec2(55,60),1.5)*hd,brow=el(q,vec2(1042,640),vec2(90,60),1.2)*hd;
   q.x-=uHead.w*(26.*nose+9.*brow-10.*el(q,vec2(1042,300),vec2(250,220),.6));q.y-=uSw.w*(20.*nose-8.*brow);
   // вуха
-  for(int i=0;i<2;i++){float s=i==0?-1.:1.;float w=smoothstep(105.,290.,(q.x-1042.)*s)*el(q,vec2(1042.+s*215.,548.),vec2(95.,65.),.6);q.y+=uSw.z*w*26.;}
+  for(int i=0;i<2;i++){float s=i==0?-1.:1.;float w=smoothstep(105.,290.,(q.x-1042.)*s)*el(q,vec2(1042.+s*215.,548.),vec2(95.,65.),.6);q.y+=(i==0?uEar.x:uEar.y)*w*26.;}
   // сережки
   for(int i=0;i<2;i++){float cx=i==0?862.:1216.,sw=i==0?uSw.x:uSw.y;float w=(1.-smoothstep(62.,92.,abs(q.x-cx)))*(1.-smoothstep(935.,985.,q.y))*smoothstep(612.,630.,q.y);q.x-=sw*(q.y-612.)*w;}
   // очі
@@ -83,7 +83,10 @@ void main(){
     else {float s=gap;q.y=q.y+upl-s*(1.-smoothstep(985.,1110.,q.y));q.y=max(q.y,line+.5);}
   }else if(q.y>880.&&q.y<=line)q.y+=upl;
   // полум'я
-  for(int i=0;i<5;i++){vec2 c=i==0?vec2(471,1480):i==1?vec2(276,1636):i==2?vec2(567,1735):i==3?vec2(1617,1578):vec2(1733,1440);vec2 e=q-c;float w=(1.-smoothstep(14.,34.,abs(e.x)))*smoothstep(0.,-90.,e.y)*smoothstep(-135.,-95.,e.y);float t=uT*3.+float(i)*4.;q.x+=w*(5.*sin(t*1.9)+3.*sin(t*4.3));q.y+=w*7.*sin(t*2.7);}
+  for(int i=0;i<5;i++){vec2 c=i==0?vec2(471,1480):i==1?vec2(276,1636):i==2?vec2(567,1735):i==3?vec2(1617,1578):vec2(1733,1440);vec2 e=q-c;
+    float hF=1.+.55*uFx,w=(1.-smoothstep(14.,34.,abs(e.x)/(1.+.25*uFx)))*smoothstep(0.,-90.,e.y)*smoothstep(-135.*hF,-95.*hF,e.y);float t=uFire*3.+float(i)*4.;
+    q.x+=w*(5.*sin(t*1.9)+3.*sin(t*4.3))*(1.+.8*uFx);q.y+=w*7.*sin(t*2.7);
+    if(abs(e.x)<40.&&e.y<0.&&e.y>-150.*hF){float g=(1.-smoothstep(26.,40.,abs(e.x)))*(1.-smoothstep(-120.*hF,-150.*hF,e.y));q.y+=g*(-e.y)*(1.-1./hF);}} // язик полум'я тягнеться вгору від ґнота
   // куля: лінза ледь пливе
   vec2 bd=(q-BALL)/190.;float br=length(bd),in_=1.-smoothstep(.93,.985,br);
   if(br<1.){float a=.10*sin(uT*.5)*(1.-br);q+=in_*(1.-br)*vec2(sin(uT*.6+bd.y*4.),cos(uT*.5+bd.x*4.))*6.;}
@@ -122,12 +125,12 @@ void main(){
   }
   float bl=exp(-max(br-1.,0.)*2.1)*step(1.,br);c+=bl*tint*.56*uGlow*(.12+c*1.9)*m;
   // свічки мерехтять
-  float cl=0.;for(int i=0;i<5;i++){vec2 e=i==0?vec2(471,1432):i==1?vec2(276,1590):i==2?vec2(567,1690):i==3?vec2(1617,1532):vec2(1733,1392);float t=uT*5.+float(i)*9.;cl+=(.5*sin(t*1.7)+.3*sin(t*3.1)+.3*sin(t*5.3))*exp(-dot(p-e,p-e)/26000.);}
-  c*=1.+.20*cl;
+  float cl=0.;for(int i=0;i<5;i++){vec2 e=i==0?vec2(471,1432):i==1?vec2(276,1590):i==2?vec2(567,1690):i==3?vec2(1617,1532):vec2(1733,1392);float t=uFire*5.+float(i)*9.;cl+=(.5*sin(t*1.7)+.3*sin(t*3.1)+.3*sin(t*5.3))*exp(-dot(p-e,p-e)/26000.);}
+  c*=1.+(.20+.22*uFx)*cl;
   float dk=1.-.42*uDark*(1.-.45*exp(-dot(p-vec2(1042,1250),p-vec2(1042,1250))/500000.));c*=dk;
   // шари: тунель -> карти позаду -> коза
-  vec4 K=texture(uCards,suv);vec3 bk=B.rgb*(1.-K.a)+pow(K.rgb/max(K.a,.001),vec3(2.2))*K.a;c=mix(bk,c,m);
-  for(int i=0;i<5;i++){vec2 e=p-(i==0?vec2(471,1432):i==1?vec2(276,1590):i==2?vec2(567,1690):i==3?vec2(1617,1532):vec2(1733,1392));float d2=dot(e,e);c+=vec3(1.,.36,.07)*(1.+.8*cl)*(.16*exp(-d2/2600.)+.045*exp(-d2/22000.))*(1.-.55*m);}
+  vec4 K=texture(uCards,suv);vec3 bk=B.rgb*(1.-K.a)+pow(K.rgb/max(K.a,.001),vec3(2.2))*K.a;bk*=1.-.45*uFx;c=mix(bk,c,m);
+  for(int i=0;i<5;i++){vec2 e=p-(i==0?vec2(471,1432):i==1?vec2(276,1590):i==2?vec2(567,1690):i==3?vec2(1617,1532):vec2(1733,1392));float d2=dot(e,e);c+=vec3(1.,.36,.07)*(1.+1.1*uFx)*(1.+.8*cl)*(.16*exp(-d2/2600.)+.045*exp(-d2/22000.))*(1.-.55*m);}
   c+=B.a*vec3(.12,.030,.040)*(1.-.7*m);
   c=pow(max(c,0.),vec3(1./2.2));c=mix(c,1.-exp(-c*1.6),smoothstep(.85,1.4,max(c.r,max(c.g,c.b))));
   float x=gl_FragCoord.x/uRes.x;float sh=smoothstep(.50,.70,x)*uShade;c=mix(c,vec3(.085,.012,.026),sh*.38);
@@ -191,9 +194,10 @@ function init(cv,opt={}){
   const target=(unit,hf)=>{const t=gl.createTexture(),f=gl.createFramebuffer();let w=0,h=0;return{f,size(W,H){gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,t);if(w!==W||h!==H){w=W;h=H;gl.texImage2D(gl.TEXTURE_2D,0,hf?gl.RGBA16F:gl.RGBA8,W,H,0,gl.RGBA,hf?gl.HALF_FLOAT:gl.UNSIGNED_BYTE,null);for(const[a,b]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,a,b);gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0)}gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.viewport(0,0,W,H)}}};
   const tB=target(3,half),tC=target(4,false);
   let state='sleep',since=0,now=0,gx=0,gy=0,vf=null,scale=opt.scale||Math.min(devicePixelRatio||1,2),bgK=.8,blink=5,tw=6;
-  const A={x:0,y:26,r:.035,yaw:.1,nod:1,lid:1,glow:.02,dark:1,ear:-.7,gx:0,gy:0};const M=[1,0,0,0],M2=[1,0,0,0],P=[0,0,0,0];let jaw=0,foc=null,quietMode=false,sw=[0,0],sv=[0,0],px=0,pr=0;
+  const A={x:0,y:26,r:.035,yaw:.1,nod:1,lid:1,glow:.02,dark:1,ear:-.7,gx:0,gy:0};const M=[1,0,0,0],M2=[1,0,0,0],P=[0,0,0,0];let cardT=0,fireT=0,fl=0,fx=0; // власні годинники: швидкість міняється, а картки й полум'я не стрибають
+  const FX=clamp(opt.fx??1);let lear=0,nextAct=0,look=0,slow=0,quiet=0,lastAcc=0,pose=0,phrases=0,ball=0;let jaw=0,foc=null,quietMode=false,sw=[0,0],sv=[0,0],px=0,pr=0;
   // ---------- жести: короткі зміщення поверх пози ----------
-  const LEN={wink:.45,snort:.6,shake:.8,nod:.5,perk:.4,tilt:1.2},acts=[];
+  const LEN={accent:.5,wink:.45,snort:.6,shake:.8,nod:.5,perk:.4,tilt:1.2},acts=[];
   const G={x:0,y:0,r:0,yaw:0,nod:0,ear:0},R={...G};let gjaw=0,wink=0;
   const LIM={x:[-26,26],y:[-14,30],r:[-.06,.06],yaw:[-1.25,1.25],nod:[-.5,1.1],ear:[-1.2,1.2]}; // далі обличчя спотворюється
   function gesture(n,power=1){
@@ -201,30 +205,53 @@ function init(cv,opt={}){
     const i=acts.findIndex(a=>a.n===n);if(i>=0)acts.splice(i,1);else if(acts.length>1)acts.shift();
     acts.push({n,t0:now,p:power*(quietMode?.5:1),side:Math.random()<.5?-1:1});
   }
+  // пози мовця: Коза переходить між ними в кінці речень
+  const POSE=[{x:-13,yaw:-.6,r:-.02,nod:0},{x:13,yaw:.6,r:.02,nod:0},{x:0,yaw:0,r:0,nod:.35},{x:5,yaw:.2,r:.03,nod:-.1}];
+  const pick=(...w)=>{let q=Math.random();for(const[n,p]of w){if((q-=p)<0)return n}return w[0][0]};
   function gestures(dt){
-    const g={x:0,y:0,r:0,yaw:0,nod:0,ear:0};gjaw=0;wink=0;
+    const g={x:0,y:0,r:0,yaw:0,nod:0,ear:0};gjaw=0;wink=0;let le=0; // le - різниця між вухами
     for(let i=acts.length;i--;){const a=acts[i],s=now-a.t0,u=s/LEN[a.n],p=a.p;if(u>=1){acts.splice(i,1);continue}const e=Math.sin(u*Math.PI);
       if(a.n==='wink'){wink=ss(0,.09,s)*ss(.42,.30,s);g.r-=.018*e*p;g.y+=3*e*p}
       if(a.n==='snort'){gjaw=.35*Math.abs(Math.sin(28*s))*(1-u)*p;g.nod+=.45*e*p;g.y+=7*e*p;g.ear-=.8*e*p}
       if(a.n==='shake'){const w=x=>x>0?Math.sin(x*18)*Math.max(0,1-x/.8)*ss(0,.08,x):0;g.yaw+=.75*w(s)*a.side*p;g.x+=5*w(s)*a.side*p;g.ear+=.9*w(s-.08)*p}
+      if(a.n==='accent'){g.nod+=.35*e*p;g.y+=7*e*p;g.x+=6*e*a.side*p;g.yaw+=.22*e*a.side*p;g.ear+=.35*e*p;le+=.5*e*a.side*p} // наголошене слово
       if(a.n==='nod'){g.nod+=.5*e*p;g.y+=8*e*p}
       if(a.n==='perk'){g.ear+=.9*e*p;g.y-=6*e*p;g.nod-=.15*e*p}
       if(a.n==='tilt'){const h=ss(0,.35,s)*ss(1.2,.8,s);g.r+=.03*h*a.side*p;g.x+=4*h*a.side*p;g.ear+=.35*h*p}}
     for(const n in G)G[n]+=(g[n]-G[n])*(1-Math.exp(-dt*26)); // перерваний жест не смикає
+    lear+=(le-lear)*(1-Math.exp(-dt*26));if(state==='think'&&!quietMode){G.x+=.35*Math.sin(now*21);G.r+=.0012*Math.sin(now*17)} // дрібне тремтіння
     for(const n in R)R[n]=clamp(A[n]+G[n],...LIM[n]);
   }
-  function set(n){if(n===state&&n!=='wake')return;state=n;since=now;api.onstate&&api.onstate(n)}
+  function set(n){if(n===state&&n!=='wake')return;state=n;since=now;nextAct=now+1.2;look=now+3;ball=slow=quiet=phrases=0;api.onstate&&api.onstate(n)}
   function animate(dt){
     const t=now,s=t-since,lx=foc?foc.x:gx,ly=foc?foc.y:gy,v=vf&&state!=='sleep'?clamp(vf(t)):null,T={x:5*Math.sin(t*.43)+lx*(foc?14:5),y:3*Math.sin(t*.61),r:.010*Math.sin(t*.37),yaw:lx*(foc?1.05:.75)+.18*Math.sin(t*.31),nod:-ly*(foc?.6:.25),lid:.10,glow:.42,dark:0,ear:.12*Math.sin(t*.5),gx:lx,gy:-ly};let k=3;
     if(state==='sleep'){Object.assign(T,{x:0,y:26+4*Math.sin(t*.95),r:.035,yaw:.1,nod:1.1,lid:1,glow:.02,dark:1,ear:-.7,gx:0,gy:0});k=1.3}
     if(state==='wake'){const q=ss(.2,2,s);Object.assign(T,{y:mix(26,-9,q),r:mix(.035,0,q)+.022*Math.sin(s*9)*ss(1,1.2,s)*ss(2.2,1.6,s),nod:mix(1,-.5,q),lid:s<.6?.7:s<.95?1:s<1.5?.45:0,glow:.05+.40*q,dark:1-q,ear:s>.8&&s<1.9?.9*Math.sin(s*17):.3});k=7;if(s>3)set('idle')}
-    if(state==='think'){Object.assign(T,{y:15+3*Math.sin(t*1.1),r:.014*Math.sin(t*.5),yaw:.2*Math.sin(t*.6),nod:.8,lid:.42,glow:1,dark:.35,ear:-.25,gx:0,gy:1});k=2.2;if(foc)Object.assign(T,{y:6,nod:.3,lid:.14,yaw:lx*.6,gx:lx,gy:-ly});}
-    if(state==='speak'){const m=v!==null?v:clamp(.5+.5*Math.sin(t*13)*Math.sin(t*3.1+1)+.25*Math.sin(t*21))*ss(-.75,-.3,Math.sin(t*1.25));Object.assign(T,{x:lx*4+7*Math.sin(t*.7),y:5*Math.sin(t*.9)-m*4,r:.018*Math.sin(t*.63),yaw:lx*.5+.4*Math.sin(t*.47),nod:.25*Math.sin(t*1.1)-m*.2,lid:.13+.08*Math.sin(t*.8),glow:.7,ear:.2*Math.sin(t*1.6)});if(v===null)jaw+=(m-jaw)*Math.min(1,dt*20)}
+    const soft=quietMode?.5:1,loud=v!==null&&v>.05;
+    if(state==='think'){ // голова кружляє над кулею
+      Object.assign(T,{x:14*Math.sin(t*.95),y:18+6*Math.cos(t*.95),r:.02*Math.sin(t*.6),yaw:.7*Math.sin(t*.95+.6),nod:.72+.12*Math.sin(t*1.3),lid:.42,glow:1,dark:mix(.35,.8,fx),ear:-.25+.2*Math.sin(t*1.7),gx:0,gy:1});k=2.6;
+      if(t>look+.5)look=t+3+Math.random();
+      if(foc||t>look&&!quietMode)Object.assign(T,{y:foc?6:12,nod:foc?.3:.5,lid:.14,gx:lx*(foc?1:0),gy:foc?-ly:0},foc&&{x:6*Math.sin(t*.95),yaw:lx*.6+.25*Math.sin(t*.95)}); // погляд на гостя
+      if(t>nextAct){nextAct=t+(quietMode?5:1.5+Math.random()*1.5);gesture(quietMode?'tilt':loud?pick(['tilt',.5],['nod',.3],['perk',.2]):pick(['snort',.3],['shake',.3],['tilt',.25],['perk',.15]))}}
+    if(state==='speak'){ // рух іде за голосом: наголос штовхає голову, пауза міняє позу
+      const m=v!==null?v:clamp(.5+.5*Math.sin(t*13)*Math.sin(t*3.1+1)+.25*Math.sin(t*21))*ss(-.75,-.3,Math.sin(t*1.25));
+      slow+=(m-slow)*(1-Math.exp(-dt*2.5));
+      if(m>slow+.22&&t-lastAcc>.55){lastAcc=t;gesture('accent')}
+      const was=quiet;quiet=m<.04?quiet+dt:0;
+      if(was<=.35&&quiet>.35){pose=(pose+1+(Math.random()*3|0))%4;if(Math.random()<.4)gesture('perk');if(++phrases>=2+(Math.random()*2|0)){phrases=0;ball=t+.8}}
+      const o=POSE[pose];
+      Object.assign(T,{x:o.x+lx*3+4*Math.sin(t*.7),y:5*Math.sin(t*.9)-m*4,r:o.r+.012*Math.sin(t*.63),yaw:o.yaw+lx*.3+.2*Math.sin(t*.47),nod:o.nod+.2*Math.sin(t*1.1)-m*.2,lid:.13+.08*Math.sin(t*.8),glow:.7,ear:.3*Math.sin(t*1.6)+.2*Math.sin(t*3.7)});k=3.6;
+      if(foc)Object.assign(T,{x:0,yaw:0,nod:.05,gx:lx,gy:-ly});else if(t<ball&&!quietMode)Object.assign(T,{y:12,nod:.6,lid:.35,gx:0,gy:1}); // погляд у кулю
+      if(v===null)jaw+=(m-jaw)*Math.min(1,dt*20)}
+    if(quietMode&&(state==='think'||state==='speak'))for(const n of['x','r','yaw','ear'])T[n]*=soft;
     if(v!==null)jaw+=(clamp(v*(state==='think'?1.3:1))-jaw)*Math.min(1,dt*20); // голос рухає ротом у будь-якому стані
     else if(state!=='speak')jaw+=((state==='wake'&&s>.95&&s<2?Math.sin((s-.95)/1.05*3.14):0)-jaw)*Math.min(1,dt*8);
     if(state!=='sleep'&&state!=='wake'){if(t>blink+.17)blink=t+2.4+Math.random()*3.6;if(t>blink)T.lid=1;if(t>tw+.35)tw=t+4+Math.random()*5;if(t>tw)T.ear+=.8*Math.sin((t-tw)*36)}
     for(const n in T)A[n]+=(T[n]-A[n])*(1-Math.exp(-dt*(n==='lid'&&state!=='sleep'?24:n==='ear'?14:n==='glow'?1.1:k)));
     gestures(dt);
+    // паранормальне: наростає за .9 с, згасає за 1.4 с
+    fl+=clamp((state==='think'?Math.min(FX,quietMode?.2:1):0)-fl,-dt/1.4,dt/.9);fx=FX*ss(0,FX||1,fl);
+    cardT+=dt*(1+2.6*fx);fireT+=dt*(1+.5*fx);
     // дим у кулі: швидкості постійні, переходи між станами плавні
     const want={sleep:0,wake:1,idle:1,think:2,speak:3}[state];const kr=1-Math.exp(-dt*(want===0?.9:1.15));for(let i=0;i<4;i++){M2[i]+=((i===want?1:0)-M2[i])*kr;M[i]+=(M2[i]-M[i])*kr} // подвійне згладжування: м'який старт і м'який фініш
     P[0]+=dt*.16;P[1]=(P[1]-dt*2.1*(.25+.75*M[2]));P[2]=(P[2]-dt*1.15*(.35+.65*M[3]))%12.56637;P[3]+=((state==='sleep'?0:1)-P[3])*(1-Math.exp(-dt*(state==='sleep'?.30:.75)));
@@ -233,11 +260,11 @@ function init(cv,opt={}){
   }
   function drawCards(front,W,H,ox,oy,sc,wide){
     use(PC);gl.uniform1i(loc('uTex'),2);u('uRes',W,H);u('uOff',ox,oy);u('uSc',sc);u('uShade',front&&wide?1:0);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
-    for(const c of CARDS){if(c.front!==front)continue;const t=now;
+    for(const c of CARDS){if(c.front!==front)continue;const t=cardT;
       const y=((c.y0+c.v*t)%2300+2300)%2300-280+c.ay*Math.sin(t*c.wy+c.px),x=c.x0+c.ax*Math.sin(t*c.wx*2+c.px)+60*Math.sin(t*c.wx*5.3+c.p[0]);
       if(front&&wide&&x>1500)continue;
       gl.uniformMatrix3fv(loc('uM'),false,rotM(c.p[0]+t*c.s[0]+.5*Math.sin(t*.6+c.px),c.p[1]+t*c.s[1],c.p[2]+t*c.s[2]));
-      const b=front?.75:Math.max(0,(.84-c.z)*2);u('uP',x,y,c.z);u('uB',b);u('uL',front?.62:.75+.75*ss(.7,1.25,c.z));gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}
+      const b=front?.75:Math.max(0,(.84-c.z)*2);u('uP',x,y,c.z);u('uB',b);u('uL',front?.62*(1-.45*fx):.75+.75*ss(.7,1.25,c.z));gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}
     gl.disable(gl.BLEND);
   }
   function draw(){
@@ -248,10 +275,10 @@ function init(cv,opt={}){
     tC.size(W,H);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);drawCards(false,W,H,ox,oy,sc,wide);
     gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,W,H);use(PM);['uImg','uMask',,'uBg','uCards'].forEach((n,i)=>gl.uniform1i(loc(n),i));
     u('uRes',W,H);u('uOff',ox,oy);u('uSc',sc);u('uT',now);u('uJaw',clamp(Math.max(jaw,gjaw)));u('uLid',clamp(A.lid),clamp(Math.max(A.lid,wink)));u('uGlow',A.glow);u('uDark',A.dark);u('uShade',wide?1:0);u('uBr',Math.sin(now*(state==='sleep'?1:1.5)));
-    u('uHead',R.x,R.y,R.r,R.yaw);u('uSw',sw[0],sw[1],R.ear,R.nod);u('uGaze',A.gx,A.gy);u('uMode',...M);u('uPh',...P);gl.drawArrays(gl.TRIANGLES,0,3);
+    u('uHead',R.x,R.y,R.r,R.yaw);u('uSw',sw[0],sw[1],0,R.nod);u('uEar',clamp(R.ear+lear,-1.2,1.2),clamp(R.ear-lear,-1.2,1.2));u('uFx',fx);u('uFire',fireT);u('uGaze',A.gx,A.gy);u('uMode',...M);u('uPh',...P);gl.drawArrays(gl.TRIANGLES,0,3);
     drawCards(true,W,H,ox,oy,sc,wide);
   }
-  const api={onstate:null,get state(){return state},get ready(){return ready===2},set,voice:f=>vf=f,look:(x,y)=>{gx=x;gy=y},gesture,focus:p=>foc=p,calm:b=>quietMode=!!b,step(_,n=1,dt=.016){for(let i=0;i<n;i++){now+=dt;animate(dt)}},draw};
+  const api={onstate:null,get state(){return state},get ready(){return ready===2},set,voice:f=>vf=f,look:(x,y)=>{gx=x;gy=y},gesture,focus:p=>foc=p,calm:b=>quietMode=!!b,get dbg(){return{...R,fx,cardT,jaw:Math.max(jaw,gjaw)}},step(_,n=1,dt=.016){for(let i=0;i<n;i++){now+=dt;animate(dt)}},draw};
   if(!opt.test){let last=0,acc=0,c=0;const f=ms=>{requestAnimationFrame(f);const raw=last?(ms-last)/1000:.016;last=ms;now+=Math.min(raw,.05);animate(Math.min(raw,.05));draw();if(raw<.5){acc+=raw;if(++c===45){if(acc/c>.026){if(bgK>.45)bgK*=.75;else if(scale>1.25)scale=Math.max(1.25,scale*.88)}acc=c=0}}};requestAnimationFrame(f)}
   return api;
 }

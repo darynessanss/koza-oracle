@@ -100,6 +100,6 @@ $('ask').onblur=()=>{if(O&&!busy)Director.leave()};Q.addEventListener('blur',()=
 addEventListener('pointermove',e=>{if(!O)return;const r=$('c').getBoundingClientRect(),w=innerWidth/innerHeight>1.15;O.look(Math.max(-1,Math.min(1,(e.clientX/r.width-(w?.33:.5))*1.8)),Math.max(-1,Math.min(1,(.38-e.clientY/r.height)*1.8)))});
 back=Oracle.cardBack().toDataURL('image/jpeg',.85);chosen();
 // даємо сторінці намалюватися, потім збираємо сцену
-setTimeout(()=>{try{O=Oracle.init($('c'),{onerror:()=>$('st').textContent='Картинка оракула не завантажилась. Онови сторінку.',...window.__opt});O.onstate=s=>{$('st').textContent=ST[s];$('st').style.setProperty('--dot',{think:'#ff4a3d',speak:'#fff',sleep:'#8fb9d4'}[s]||'#ffcf73')};$('st').textContent=ST.sleep;window.__o=O;Director.init(O)}
+setTimeout(()=>{try{O=Oracle.init($('c'),{onerror:()=>$('st').textContent='Картинка оракула не завантажилась. Онови сторінку.',fx:Math.min(+(new URLSearchParams(location.search).get('fx')??1)||0,matchMedia('(prefers-reduced-motion: reduce)').matches?.3:1),...window.__opt});O.onstate=s=>{$('st').textContent=ST[s];$('st').style.setProperty('--dot',{think:'#ff4a3d',speak:'#fff',sleep:'#8fb9d4'}[s]||'#ffcf73')};$('st').textContent=ST.sleep;window.__o=O;Director.init(O)}
   catch(e){console.error(e);$('st').textContent='Не вдалося запустити 3D. Увімкни апаратне прискорення у браузері й онови сторінку.'}},60);
 }
