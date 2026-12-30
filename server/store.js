@@ -1,6 +1,7 @@
 // Локальні записи. answers.jsonl лише доповнюється; оцінки, зауваження й побажання живуть у training.json.
 import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { mood } from './spare.js';
 
 const DIR = process.env.KOZA_DATA || fileURLToPath(new URL('../data', import.meta.url));
 const ANSWERS = DIR + '/answers.jsonl', TRAINING = DIR + '/training.json';
@@ -44,10 +45,13 @@ export function setMark(id, patch) {
   return withMark(r);
 }
 // Те, що додається до промпту: формат чекає buildPrompt, де card - назва карти.
+const RECENT = 12; // стільки останніх відповідей Коза пам'ятає, щоб не повторювати жартів
 export function lessons() {
   const { wish, answers: all } = getTraining();
   return {
     wish: wish.trim(),
+    // теплі відповіді на важкі питання сюди не йдуть: це чужий біль, а не жарти
+    recent: all.filter(r => r.source === 'live' && mood(r.question) === 'usual').slice(0, RECENT).map(r => r.answer),
     good: all.filter(r => r.mark === 'good' && r.source === 'live').slice(0, 3).map(r => ({ question: r.question, card: r.cardName, answer: r.answer })),
     bad: all.filter(r => r.mark === 'bad' && r.note.trim()).slice(0, 12).map(r => ({ note: r.note.trim() })),
   };
