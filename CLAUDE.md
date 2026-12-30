@@ -23,6 +23,7 @@ koza-oracle/
   server/
     persona.js         характер Кози + buildPrompt() -> {system, user}
     deck.js            78 карт: n, en, m (зміст), g (група), i (індекс)
+    meanings.js        світлий і тіньовий бік та стихія кожної карти, йдуть у промпт
   data/                сюди: answers.jsonl, training.json, audio/ (у .gitignore)
   public/
     index.html         розмітка і стилі
