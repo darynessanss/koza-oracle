@@ -2,7 +2,8 @@ import './env.js';
 import express from 'express';
 import { fileURLToPath } from 'node:url';
 import { health } from './health.js';
-import { oracle } from './oracle.js';
+import { cleanQuestion, oracle } from './oracle.js';
+import { mood, readyLines } from './spare.js';
 import { getTraining, setMark, setWish, VOICES } from './store.js';
 
 const HOST = '127.0.0.1'; // лише цей ноутбук, не 0.0.0.0
@@ -19,6 +20,12 @@ app.get('/api/health', async (req, res) => {
   res.set('Cache-Control', 'no-store').json(await health());
 });
 app.post('/api/oracle', oracle);
+app.get('/api/lines', (req, res) => res.set('Cache-Control', 'no-store').json(readyLines()));
+// Чи можна жартувати, поки готується відповідь. Питання ніде не записуємо
+app.post('/api/mood', (req, res) => {
+  const q = cleanQuestion(req.body?.question);
+  q ? res.json({ mood: mood(q) }) : res.status(400).json({ error: 'bad_question' });
+});
 app.get('/api/training', (req, res) => res.set('Cache-Control', 'no-store').json(getTraining()));
 app.put('/api/training/wish', (req, res) => {
   const { wish } = req.body ?? {};

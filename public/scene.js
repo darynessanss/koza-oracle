@@ -1,5 +1,7 @@
 /* Коза-Оракул: оживлений рендер. Шари: тунель (код) -> карти (3D) -> Коза oracle.webp з маскою mask.webp, зони якої деформує шейдер.
    API: Oracle.init(canvas) -> {set(state), voice(fn 0..1), look(x,y)}; стани: sleep | wake | idle | think | speak
+   voice - рот слухає звук у будь-якому стані, крім sleep; gesture(ім'я, сила) - короткий рух; focus({x,y}|null) - дивитися в точку, сильніше за look;
+   calm(true) - спокійний режим для важких питань
    Усі координати в шейдері - пікселі картинки 2100 x 1750. Нова картинка = нові координати очей, рота, кулі, свічок. */
 (() => {
 'use strict';
@@ -43,7 +45,7 @@ void main(){
   o=vec4(c,smoothstep(.42,.85,hz)*smoothstep(500.,1600.,p.y));
 }`;
 const FS=HEAD+`
-uniform sampler2D uImg,uMask,uBg,uCards;uniform float uJaw,uLid,uGlow,uDark,uShade,uBr;
+uniform sampler2D uImg,uMask,uBg,uCards;uniform vec2 uLid;uniform float uJaw,uGlow,uDark,uShade,uBr;
 uniform vec4 uHead;   // x зсув, y зсув, нахил, поворот
 uniform vec4 uSw;     // сережки: ліва, права, вуха, ніс вниз
 uniform vec2 uGaze;
@@ -51,9 +53,9 @@ uniform vec4 uMode;   // дим у кулі, ваги: сон, спокій, в�
 uniform vec4 uPh;     // власні фази диму: дрейф, вихор, спіраль; w - наскільки дим заплив у кулю
 const vec2 SZ=vec2(2100.,1750.);
 const vec2 BALL=vec2(1034.,1468.);
-float lid(inout vec2 q,vec2 c,float slope){ // верхня повіка тягне шкіру з-під брови
-  float t=(q.x-c.x)/23.;if(abs(t)>=1.)return 0.;float b=c.y+slope*(q.x-c.x),k=1.-t*t,top=b-15.5*k,bot=b+18.*k,e=mix(top,bot,uLid),y0=c.y-42.;
-  if(q.y>y0&&q.y<e){q.y=y0+(q.y-y0)*(top-y0)/(e-y0);return smoothstep(top-6.,e,q.y)*uLid;}
+float lid(inout vec2 q,vec2 c,float slope,float L){ // верхня повіка тягне шкіру з-під брови
+  float t=(q.x-c.x)/23.;if(abs(t)>=1.)return 0.;float b=c.y+slope*(q.x-c.x),k=1.-t*t,top=b-15.5*k,bot=b+18.*k,e=mix(top,bot,L),y0=c.y-42.;
+  if(q.y>y0&&q.y<e){q.y=y0+(q.y-y0)*(top-y0)/(e-y0);return smoothstep(top-6.,e,q.y)*L;}
   if(q.y>=e&&q.y<bot){vec2 r=(q-c)/vec2(21.,16.);q-=uGaze*vec2(5.,3.)*max(1.-dot(r,r),0.);}return 0.;}
 void main(){
   vec2 p=vec2(gl_FragCoord.x,uRes.y-gl_FragCoord.y)/uSc-uOff,q=p;
@@ -72,7 +74,7 @@ void main(){
   // сережки
   for(int i=0;i<2;i++){float cx=i==0?862.:1216.,sw=i==0?uSw.x:uSw.y;float w=(1.-smoothstep(62.,92.,abs(q.x-cx)))*(1.-smoothstep(935.,985.,q.y))*smoothstep(612.,630.,q.y);q.x-=sw*(q.y-612.)*w;}
   // очі
-  float ls=lid(q,vec2(945,656.5),.36)+lid(q,vec2(1139.5,661.5),-.36);
+  float ls=lid(q,vec2(945,656.5),.36,uLid.x)+lid(q,vec2(1139.5,661.5),-.36,uLid.y);
   // рот
   float mx=(q.x-1041.)/42.,mk=max(1.-mx*mx,0.),line=961.-9.*mx*mx,gap=uJaw*23.*pow(mk,.5),mouth=0.,my=0.;
   float upl=uJaw*4.*mk*smoothstep(880.,950.,q.y);
@@ -189,22 +191,45 @@ function init(cv,opt={}){
   const target=(unit,hf)=>{const t=gl.createTexture(),f=gl.createFramebuffer();let w=0,h=0;return{f,size(W,H){gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,t);if(w!==W||h!==H){w=W;h=H;gl.texImage2D(gl.TEXTURE_2D,0,hf?gl.RGBA16F:gl.RGBA8,W,H,0,gl.RGBA,hf?gl.HALF_FLOAT:gl.UNSIGNED_BYTE,null);for(const[a,b]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,a,b);gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0)}gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.viewport(0,0,W,H)}}};
   const tB=target(3,half),tC=target(4,false);
   let state='sleep',since=0,now=0,gx=0,gy=0,vf=null,scale=opt.scale||Math.min(devicePixelRatio||1,2),bgK=.8,blink=5,tw=6;
-  const A={x:0,y:26,r:.035,yaw:.1,nod:1,lid:1,glow:.02,dark:1,ear:-.7,gx:0,gy:0};const M=[1,0,0,0],M2=[1,0,0,0],P=[0,0,0,0];let jaw=0,sw=[0,0],sv=[0,0],px=0,pr=0;
+  const A={x:0,y:26,r:.035,yaw:.1,nod:1,lid:1,glow:.02,dark:1,ear:-.7,gx:0,gy:0};const M=[1,0,0,0],M2=[1,0,0,0],P=[0,0,0,0];let jaw=0,foc=null,quietMode=false,sw=[0,0],sv=[0,0],px=0,pr=0;
+  // ---------- жести: короткі зміщення поверх пози ----------
+  const LEN={wink:.45,snort:.6,shake:.8,nod:.5,perk:.4,tilt:1.2},acts=[];
+  const G={x:0,y:0,r:0,yaw:0,nod:0,ear:0},R={...G};let gjaw=0,wink=0;
+  const LIM={x:[-26,26],y:[-14,30],r:[-.06,.06],yaw:[-1.25,1.25],nod:[-.5,1.1],ear:[-1.2,1.2]}; // далі обличчя спотворюється
+  function gesture(n,power=1){
+    if(!LEN[n]||state==='sleep'||quietMode&&(n==='snort'||n==='shake'||n==='wink'))return;
+    const i=acts.findIndex(a=>a.n===n);if(i>=0)acts.splice(i,1);else if(acts.length>1)acts.shift();
+    acts.push({n,t0:now,p:power*(quietMode?.5:1),side:Math.random()<.5?-1:1});
+  }
+  function gestures(dt){
+    const g={x:0,y:0,r:0,yaw:0,nod:0,ear:0};gjaw=0;wink=0;
+    for(let i=acts.length;i--;){const a=acts[i],s=now-a.t0,u=s/LEN[a.n],p=a.p;if(u>=1){acts.splice(i,1);continue}const e=Math.sin(u*Math.PI);
+      if(a.n==='wink'){wink=ss(0,.09,s)*ss(.42,.30,s);g.r-=.018*e*p;g.y+=3*e*p}
+      if(a.n==='snort'){gjaw=.35*Math.abs(Math.sin(28*s))*(1-u)*p;g.nod+=.45*e*p;g.y+=7*e*p;g.ear-=.8*e*p}
+      if(a.n==='shake'){const w=x=>x>0?Math.sin(x*18)*Math.max(0,1-x/.8)*ss(0,.08,x):0;g.yaw+=.75*w(s)*a.side*p;g.x+=5*w(s)*a.side*p;g.ear+=.9*w(s-.08)*p}
+      if(a.n==='nod'){g.nod+=.5*e*p;g.y+=8*e*p}
+      if(a.n==='perk'){g.ear+=.9*e*p;g.y-=6*e*p;g.nod-=.15*e*p}
+      if(a.n==='tilt'){const h=ss(0,.35,s)*ss(1.2,.8,s);g.r+=.03*h*a.side*p;g.x+=4*h*a.side*p;g.ear+=.35*h*p}}
+    for(const n in G)G[n]+=(g[n]-G[n])*(1-Math.exp(-dt*26)); // перерваний жест не смикає
+    for(const n in R)R[n]=clamp(A[n]+G[n],...LIM[n]);
+  }
   function set(n){if(n===state&&n!=='wake')return;state=n;since=now;api.onstate&&api.onstate(n)}
   function animate(dt){
-    const t=now,s=t-since,T={x:5*Math.sin(t*.43)+gx*5,y:3*Math.sin(t*.61),r:.010*Math.sin(t*.37),yaw:gx*.75+.18*Math.sin(t*.31),nod:-gy*.25,lid:.10,glow:.42,dark:0,ear:.12*Math.sin(t*.5),gx,gy:-gy};let k=3;
+    const t=now,s=t-since,lx=foc?foc.x:gx,ly=foc?foc.y:gy,v=vf&&state!=='sleep'?clamp(vf(t)):null,T={x:5*Math.sin(t*.43)+lx*(foc?14:5),y:3*Math.sin(t*.61),r:.010*Math.sin(t*.37),yaw:lx*(foc?1.05:.75)+.18*Math.sin(t*.31),nod:-ly*(foc?.6:.25),lid:.10,glow:.42,dark:0,ear:.12*Math.sin(t*.5),gx:lx,gy:-ly};let k=3;
     if(state==='sleep'){Object.assign(T,{x:0,y:26+4*Math.sin(t*.95),r:.035,yaw:.1,nod:1.1,lid:1,glow:.02,dark:1,ear:-.7,gx:0,gy:0});k=1.3}
     if(state==='wake'){const q=ss(.2,2,s);Object.assign(T,{y:mix(26,-9,q),r:mix(.035,0,q)+.022*Math.sin(s*9)*ss(1,1.2,s)*ss(2.2,1.6,s),nod:mix(1,-.5,q),lid:s<.6?.7:s<.95?1:s<1.5?.45:0,glow:.05+.40*q,dark:1-q,ear:s>.8&&s<1.9?.9*Math.sin(s*17):.3});k=7;if(s>3)set('idle')}
-    if(state==='think'){Object.assign(T,{y:15+3*Math.sin(t*1.1),r:.014*Math.sin(t*.5),yaw:.2*Math.sin(t*.6),nod:.8,lid:.42,glow:1,dark:.35,ear:-.25,gx:0,gy:1});k=2.2}
-    if(state==='speak'){const v=vf?vf(t):clamp(.5+.5*Math.sin(t*13)*Math.sin(t*3.1+1)+.25*Math.sin(t*21))*ss(-.75,-.3,Math.sin(t*1.25));Object.assign(T,{x:gx*4+7*Math.sin(t*.7),y:5*Math.sin(t*.9)-v*4,r:.018*Math.sin(t*.63),yaw:gx*.5+.4*Math.sin(t*.47),nod:.25*Math.sin(t*1.1)-v*.2,lid:.13+.08*Math.sin(t*.8),glow:.7,ear:.2*Math.sin(t*1.6)});jaw+=(v-jaw)*Math.min(1,dt*20)}
-    else jaw+=((state==='wake'&&s>.95&&s<2?Math.sin((s-.95)/1.05*3.14):0)-jaw)*Math.min(1,dt*8);
+    if(state==='think'){Object.assign(T,{y:15+3*Math.sin(t*1.1),r:.014*Math.sin(t*.5),yaw:.2*Math.sin(t*.6),nod:.8,lid:.42,glow:1,dark:.35,ear:-.25,gx:0,gy:1});k=2.2;if(foc)Object.assign(T,{y:6,nod:.3,lid:.14,yaw:lx*.6,gx:lx,gy:-ly});}
+    if(state==='speak'){const m=v!==null?v:clamp(.5+.5*Math.sin(t*13)*Math.sin(t*3.1+1)+.25*Math.sin(t*21))*ss(-.75,-.3,Math.sin(t*1.25));Object.assign(T,{x:lx*4+7*Math.sin(t*.7),y:5*Math.sin(t*.9)-m*4,r:.018*Math.sin(t*.63),yaw:lx*.5+.4*Math.sin(t*.47),nod:.25*Math.sin(t*1.1)-m*.2,lid:.13+.08*Math.sin(t*.8),glow:.7,ear:.2*Math.sin(t*1.6)});if(v===null)jaw+=(m-jaw)*Math.min(1,dt*20)}
+    if(v!==null)jaw+=(clamp(v*(state==='think'?1.3:1))-jaw)*Math.min(1,dt*20); // голос рухає ротом у будь-якому стані
+    else if(state!=='speak')jaw+=((state==='wake'&&s>.95&&s<2?Math.sin((s-.95)/1.05*3.14):0)-jaw)*Math.min(1,dt*8);
     if(state!=='sleep'&&state!=='wake'){if(t>blink+.17)blink=t+2.4+Math.random()*3.6;if(t>blink)T.lid=1;if(t>tw+.35)tw=t+4+Math.random()*5;if(t>tw)T.ear+=.8*Math.sin((t-tw)*36)}
     for(const n in T)A[n]+=(T[n]-A[n])*(1-Math.exp(-dt*(n==='lid'&&state!=='sleep'?24:n==='ear'?14:n==='glow'?1.1:k)));
+    gestures(dt);
     // дим у кулі: швидкості постійні, переходи між станами плавні
     const want={sleep:0,wake:1,idle:1,think:2,speak:3}[state];const kr=1-Math.exp(-dt*(want===0?.9:1.15));for(let i=0;i<4;i++){M2[i]+=((i===want?1:0)-M2[i])*kr;M[i]+=(M2[i]-M[i])*kr} // подвійне згладжування: м'який старт і м'який фініш
     P[0]+=dt*.16;P[1]=(P[1]-dt*2.1*(.25+.75*M[2]));P[2]=(P[2]-dt*1.15*(.35+.65*M[3]))%12.56637;P[3]+=((state==='sleep'?0:1)-P[3])*(1-Math.exp(-dt*(state==='sleep'?.30:.75)));
-    const vx=(A.x-px)/Math.max(dt,.004),vr=(A.r-pr)/Math.max(dt,.004);px=A.x;pr=A.r;
-    for(let i=0;i<2;i++){sv[i]+=((A.r*.9-sw[i])*30-sv[i]*1.5-vx*.028-vr*3+(i?.05:.06)*Math.sin(t*(1.3+i*.17)))*Math.min(dt,.033);sw[i]=clamp(sw[i]+sv[i]*Math.min(dt,.033),-.14,.14)}
+    const vx=(R.x-px)/Math.max(dt,.004),vr=(R.r-pr)/Math.max(dt,.004);px=R.x;pr=R.r;
+    for(let i=0;i<2;i++){sv[i]+=((R.r*.9-sw[i])*30-sv[i]*1.5-vx*.028-vr*3+(i?.05:.06)*Math.sin(t*(1.3+i*.17)))*Math.min(dt,.033);sw[i]=clamp(sw[i]+sv[i]*Math.min(dt,.033),-.14,.14)}
   }
   function drawCards(front,W,H,ox,oy,sc,wide){
     use(PC);gl.uniform1i(loc('uTex'),2);u('uRes',W,H);u('uOff',ox,oy);u('uSc',sc);u('uShade',front&&wide?1:0);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
@@ -222,11 +247,11 @@ function init(cv,opt={}){
     const bw=Math.round(W*bgK),bh=Math.round(H*bgK);tB.size(bw,bh);use(PB);u('uRes',bw,bh);u('uOff',ox,oy);u('uSc',sc*bgK);u('uT',now);gl.drawArrays(gl.TRIANGLES,0,3);
     tC.size(W,H);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);drawCards(false,W,H,ox,oy,sc,wide);
     gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,W,H);use(PM);['uImg','uMask',,'uBg','uCards'].forEach((n,i)=>gl.uniform1i(loc(n),i));
-    u('uRes',W,H);u('uOff',ox,oy);u('uSc',sc);u('uT',now);u('uJaw',jaw);u('uLid',clamp(A.lid));u('uGlow',A.glow);u('uDark',A.dark);u('uShade',wide?1:0);u('uBr',Math.sin(now*(state==='sleep'?1:1.5)));
-    u('uHead',A.x,A.y,A.r,A.yaw);u('uSw',sw[0],sw[1],A.ear,A.nod);u('uGaze',A.gx,A.gy);u('uMode',...M);u('uPh',...P);gl.drawArrays(gl.TRIANGLES,0,3);
+    u('uRes',W,H);u('uOff',ox,oy);u('uSc',sc);u('uT',now);u('uJaw',clamp(Math.max(jaw,gjaw)));u('uLid',clamp(A.lid),clamp(Math.max(A.lid,wink)));u('uGlow',A.glow);u('uDark',A.dark);u('uShade',wide?1:0);u('uBr',Math.sin(now*(state==='sleep'?1:1.5)));
+    u('uHead',R.x,R.y,R.r,R.yaw);u('uSw',sw[0],sw[1],R.ear,R.nod);u('uGaze',A.gx,A.gy);u('uMode',...M);u('uPh',...P);gl.drawArrays(gl.TRIANGLES,0,3);
     drawCards(true,W,H,ox,oy,sc,wide);
   }
-  const api={onstate:null,get state(){return state},get ready(){return ready===2},set,voice:f=>vf=f,look:(x,y)=>{gx=x;gy=y},step(_,n=1,dt=.016){for(let i=0;i<n;i++){now+=dt;animate(dt)}},draw};
+  const api={onstate:null,get state(){return state},get ready(){return ready===2},set,voice:f=>vf=f,look:(x,y)=>{gx=x;gy=y},gesture,focus:p=>foc=p,calm:b=>quietMode=!!b,step(_,n=1,dt=.016){for(let i=0;i<n;i++){now+=dt;animate(dt)}},draw};
   if(!opt.test){let last=0,acc=0,c=0;const f=ms=>{requestAnimationFrame(f);const raw=last?(ms-last)/1000:.016;last=ms;now+=Math.min(raw,.05);animate(Math.min(raw,.05));draw();if(raw<.5){acc+=raw;if(++c===45){if(acc/c>.026){if(bgK>.45)bgK*=.75;else if(scale>1.25)scale=Math.max(1.25,scale*.88)}acc=c=0}}};requestAnimationFrame(f)}
   return api;
 }

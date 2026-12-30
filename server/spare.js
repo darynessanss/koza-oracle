@@ -1,18 +1,10 @@
-// Записи, що рятують вечір: фрази-заповнювачі й запасні відповіді. Озвучує npm run spare.
+// Записи, що рятують вечір: короткі репліки (тексти в lines.js) й запасні відповіді. Озвучує npm run spare.
 // Змінюєш текст тут - запусти npm run spare ще раз, він перезапише лише змінене.
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { LINES, lineFile } from './lines.js';
 
 export const AUDIO = fileURLToPath(new URL('../public/audio', import.meta.url));
-
-export const FILLERS = [
-  'Туман розступається. Неохоче, як гості о четвертій ранку.',
-  'Зачекай. Майбутнє шукає окуляри.',
-  'Бачу щось. Сподіваюся, це не відбиток мого носа.',
-  'Тихо. Куля думає, а їй це нечасто випадає.',
-  'Майже видно. Доля знову паркується з третьої спроби.',
-  'Цікаве питання. Куля попросила хвилину і щось міцне.',
-];
 
 // Без назви карти, 85-120 слів: мають пасувати до будь-якого звичайного питання.
 const USUAL = [
@@ -33,7 +25,8 @@ const CRISIS = 'Зараз без містики. Те, що ти пишеш, д
 // ім'я файлу -> текст
 const spares = USUAL.map((text, i) => ({ file: `spare-${i + 1}.mp3`, text }));
 const warm = { file: 'spare-warm.mp3', text: WARM }, crisis = { file: 'spare-crisis.mp3', text: CRISIS };
-export const RECORDS = [...FILLERS.map((text, i) => ({ file: `filler-${i + 1}.mp3`, text })), ...spares, warm, crisis];
+const lines = Object.entries(LINES).flatMap(([group, texts]) => texts.map((text, i) => ({ group, file: lineFile(group, i), text })));
+export const RECORDS = [...lines, ...spares, warm, crisis];
 
 // Сарказм на питання про хворобу чи війну недоречний, тож краще зайвий раз відповісти тепло.
 const CRISIS_RE = /не хоч(у|еться) (більше )?жити|самогуб|суїцид|вбити себе|убити себе|покінчити (з|із) собою|накласти на себе руки|заподіяти собі/;
@@ -47,6 +40,8 @@ export const mood = question => {
 };
 
 const recorded = r => existsSync(`${AUDIO}/${r.file}`);
+// {tease: ['/audio/tease-1.mp3'], ...}: лише те, що справді записане
+export const readyLines = () => Object.fromEntries(Object.keys(LINES).map(g => [g, lines.filter(l => l.group === g && recorded(l)).map(l => '/audio/' + l.file)]));
 let last = null;
 // {text, audioUrl}; audioUrl = null, якщо записів ще немає
 export function spareAnswer(question) {

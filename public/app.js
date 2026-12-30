@@ -8,7 +8,7 @@ const RA=['Туз','Двійка','Трійка','Четвірка','П’яті
 const MIN=[["іскра задуму, який хочеться схопити негайно", "вибір між безпечним берегом і ширшим світом, рішення ще не прийняте", "кораблі вже в дорозі, перші результати видно на обрії", "свято, дім, міцна домовленість, привід зупинитися й порадіти", "метушлива суперечка, де всі махають палицями і ніхто не слухає", "публічний успіх і визнання, яке легко сплутати з любов'ю", "оборона своєї позиції проти багатьох, стояти доведеться самотужки", "усе летить швидко: новини, поїздки, повідомлення", "втома після боїв, пильність, остання оборона", "завеликий тягар, узятий добровільно, за яким не видно дороги", "захоплена звістка, свіжа цікавість, ще без досвіду", "порив і пригода, багато вогню, мало плану", "впевнена привабливість, тепло, яке тримає кімнату", "лідер із баченням, якому нудно від дрібниць"], ["почуття переливаються через край, серце відкрите", "взаємність, союз рівних, угода двох", "дружба, спільна радість, келихи вгору", "нудьга й апатія: чаша поруч, а погляд її не помічає", "жаль за розлитим, хоча дві чаші за спиною ще повні", "ностальгія, дитинство, подарунок із минулого", "забагато ілюзій і фантазій, жодна ще не обрана", "тихий відхід від того, що складене рівно, але не гріє", "здійснене бажання й самовдоволення", "сімейна гармонія, щастя, яким хочеться хвалитися", "несподіване почуття, дивна й ніжна звістка", "романтик із пропозицією, красиві слова, повільний кінь", "глибока чуйність, ризик потонути в чужих почуттях", "спокій на поверхні неспокійного моря, стримані емоції"], ["різка ясність, правда, що розрубує вузол", "рішення відкладають із зав'язаними очима, крихка рівновага", "розбите серце, болюча правда, зрада очікувань", "перепочинок, тиша, відновлення сил", "перемога, після якої нікому потиснути руку", "відплиття від неспокою до тихішого берега, важкий вантаж із собою", "хитрість, утеча з чужим, спроба обіграти без чесної розмови", "пастка, яка тримається на власному переконанні: пута слабкі, ноги вільні", "безсоння, тривога, нічні думки страшніші за події", "болісний кінець історії, нижче вже нікуди, на обрії світає", "гострий розум, пильність, плітки й запитання", "атака на повній швидкості, правота без гальм", "тверезий розум, чесність без прикрас, пережита втрата", "холодна логіка, правила, справедливий, але суворий вирок"], ["реальна матеріальна можливість, насіння достатку", "жонглювання грошима й справами, рівновага на хвилях", "майстерність і командна робота, визнання фахівців", "мертва хватка за своє: безпечно, але рук уже не розтиснути", "нестача й холод, а освітлене вікно поруч лишається непоміченим", "щедрість і залежність, терези в руках того, хто дає", "пауза перед урожаєм: чи варте воно вкладеної праці", "старанне ремесло, та сама дія знову й знову до майстерності", "самостійний достаток, приємна самота у власному саду", "родинний капітал, спадок, довготривала стабільність", "навчання, перший практичний крок, зачарованість монетою", "надійна повільна праця, кінь, що стоїть на місці", "практична турбота, затишок, уміння господарювати", "статок і влада, міцно вкорінені в землю"]];
 const SUITS=['Старші аркани','Жезли','Кубки','Мечі','Пентаклі'];
 const DECK=[...MAJ.map(([n,m])=>({n,m,g:0})),...SU.flatMap(([,of],s)=>RA.map((r,k)=>({n:r+' '+of,m:MIN[s][k],g:s+1})))].map((c,i)=>({...c,i,en:CARD_EN[i]}));
-let tab=0,card=null,busy=false,O=null,ac=null,act=-1,shown=[],back='';
+let tab=0,card=null,busy=false,O=null,act=-1,shown=[],back='';
 const nrm=s=>s.toLowerCase().replace(/[’'ʼ`]/g,''),pop=$('pop'),Q=$('q'),opened=()=>pop.classList.contains('on');
 // «7 мечів», «сімка», «кубки туз» - усе знаходиться: кожне слово запиту шукаємо окремо
 const NUM={'1':'туз','2':'двійка','3':'трійка','4':'четвірка','5':'пятірка','6':'шістка','7':'сімка','8':'вісімка','9':'девятка','10':'десятка'};
@@ -51,19 +51,6 @@ async function api(method,path,body){
   if(!r.ok)throw Error('http_'+r.status);return r.json();
 }
 
-// ---------- голос: один <audio>, рот рухається за його гучністю ----------
-const audio=new Audio(),level=(()=>{let an=null,buf;return{
-  open(){if(!an){ac=new AudioContext();an=ac.createAnalyser();an.fftSize=1024;buf=new Float32Array(an.fftSize);ac.createMediaElementSource(audio).connect(an).connect(ac.destination);
-    audio.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';audio.play().catch(()=>{})}ac.resume()},
-  now(){an.getFloatTimeDomainData(buf);let s=0;for(const x of buf)s+=x*x;return Math.max(0,Math.min(1,(Math.sqrt(s/buf.length)-.012)*5))}}})(); // нижче .012 - шум паузи, рот закритий
-// Програє до кінця. mouth: рухати рот (стан speak)
-async function play(url,mouth){
-  audio.src=url;if(mouth)O.voice(level.now);
-  const done=new Promise((ok,no)=>{audio.onended=ok;audio.onerror=()=>no(Error('audio '+url))});done.catch(()=>{});
-  try{await audio.play();if(mouth)O.set('speak');await Promise.race([done,wait(120000)])}finally{audio.pause();if(mouth)O.voice(null)}
-}
-// Довга тиша - фраза-заповнювач, не та сама двічі поспіль
-let fill=0;const filler=()=>{fill=(fill+1+(Math.random()*5|0))%6;return play(`audio/filler-${fill+1}.mp3`).catch(()=>{})};
 // ---------- тренування характеру: журнал, оцінки, побажання ----------
 let log=[],wish='';
 const pull=async()=>{const t=await api('GET','/training');log=t.answers;wish=t.wish};
@@ -85,28 +72,34 @@ $('cp').onclick=async()=>{const t='ПОБАЖАННЯ\n'+(wish||'-')+'\n\n'+log.
   try{await navigator.clipboard.writeText(t);$('cp').textContent='Скопійовано'}catch{$('cp').textContent='Не вдалося скопіювати'}setTimeout(()=>$('cp').textContent='Скопіювати для чату',2000)};
 
 $('go').onclick=async()=>{
-  if(busy||!O)return;const q=$('ask').value.trim();
+  if(busy||!O)return;Director.unlock();const q=$('ask').value.trim();
   if(!q){$('msg').textContent='Спершу напиши своє питання.';$('ask').focus();return}
   if(card===null){$('msg').textContent='Обери карту, яка тобі випала.';Q.focus();return}
-  level.open();
+  Director.leave();Director.stop(200);
   $('msg').textContent='';busy=true;$('go').disabled=true;const c=DECK[card];
   if(O.state==='sleep'){O.set('wake');await wait(2800)}
   if(innerWidth/innerHeight<1.15)scrollTo({top:0,behavior:'smooth'});
-  O.set('think');
+  O.set('think');let served=false;
   try{
-    let ready=false;const got=Promise.all([api('POST','/oracle',{question:q,card:c.i}),wait(4000)]);got.catch(()=>{}).then(()=>ready=true);
-    await Promise.race([got,wait(7000)]);if(!ready)await filler();
-    const [r]=await got;if(!r.audioUrl)throw Error('no audio');
-    await play(r.audioUrl,true);
-    $('ask').value='';$('ask').oninput();card=null;chosen();
+    const mood=api('POST','/mood',{question:q}).then(m=>m.mood).catch(()=>'warm'); // не знаємо - поводимося обережно
+    const got=Promise.all([api('POST','/oracle',{question:q,card:c.i}),wait(4000)]);
+    await Director.hold(got,mood);
+    const [r]=await got;if(!r.audioUrl||!await Director.answer(r.audioUrl,await mood!=='usual'))throw Error('no audio');
+    served=true;$('ask').value='';$('ask').oninput();card=null;chosen();
   }catch(e){console.error(e);$('msg').textContent='Куля затуманилась. Запитай ще раз.'}
-  O.set('idle');busy=false;$('go').disabled=false;
+  Director.rest(served);busy=false;$('go').disabled=false;
 };
 $('dbg').onclick=e=>{const s=e.target.dataset.s;if(s&&O&&!busy)O.set(s)};
-$('ask').onfocus=wake;$('c').onclick=wake;
+$('c').onclick=()=>{Director.unlock();wake()};
+// гість у полі: Коза повертається до нього, а біля порожнього питання ще й озивається
+const side=()=>innerWidth/innerHeight>1.15?{x:1,y:0}:{x:0,y:-1};
+$('ask').onpointerdown=$('ask').onclick=$('ask').onkeydown=Q.onpointerdown=()=>Director.unlock();
+$('ask').onfocus=()=>{if(O&&!busy)Director.greet(side(),()=>!busy&&!$('ask').value.trim()&&document.activeElement===$('ask'))};
+Q.addEventListener('focus',()=>{if(O&&!busy)Director.greet(side())});
+$('ask').onblur=()=>{if(O&&!busy)Director.leave()};Q.addEventListener('blur',()=>{if(O&&!busy)Director.leave()});
 addEventListener('pointermove',e=>{if(!O)return;const r=$('c').getBoundingClientRect(),w=innerWidth/innerHeight>1.15;O.look(Math.max(-1,Math.min(1,(e.clientX/r.width-(w?.33:.5))*1.8)),Math.max(-1,Math.min(1,(.38-e.clientY/r.height)*1.8)))});
 back=Oracle.cardBack().toDataURL('image/jpeg',.85);chosen();
 // даємо сторінці намалюватися, потім збираємо сцену
-setTimeout(()=>{try{O=Oracle.init($('c'),{onerror:()=>$('st').textContent='Картинка оракула не завантажилась. Онови сторінку.',...window.__opt});O.onstate=s=>{$('st').textContent=ST[s];$('st').style.setProperty('--dot',{think:'#ff4a3d',speak:'#fff',sleep:'#8fb9d4'}[s]||'#ffcf73')};$('st').textContent=ST.sleep;window.__o=O}
+setTimeout(()=>{try{O=Oracle.init($('c'),{onerror:()=>$('st').textContent='Картинка оракула не завантажилась. Онови сторінку.',...window.__opt});O.onstate=s=>{$('st').textContent=ST[s];$('st').style.setProperty('--dot',{think:'#ff4a3d',speak:'#fff',sleep:'#8fb9d4'}[s]||'#ffcf73')};$('st').textContent=ST.sleep;window.__o=O;Director.init(O)}
   catch(e){console.error(e);$('st').textContent='Не вдалося запустити 3D. Увімкни апаратне прискорення у браузері й онови сторінку.'}},60);
 }

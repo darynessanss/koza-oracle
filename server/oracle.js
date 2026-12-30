@@ -10,10 +10,13 @@ const TOTAL = 35_000; // довше за це гість не чекає: тек
 
 let busy = false;
 
+// Питання після перевірки або '' - спільне для /api/oracle і /api/mood
+export const cleanQuestion = q => typeof q === 'string' && q.trim().length <= 300 ? q.trim() : '';
+
 export async function oracle(req, res) {
   const { question, card, silent } = req.body ?? {}; // silent: лише текст, для npm run check
-  const q = typeof question === 'string' ? question.trim() : '';
-  if (!q || q.length > 300) return res.status(400).json({ error: 'bad_question' });
+  const q = cleanQuestion(question);
+  if (!q) return res.status(400).json({ error: 'bad_question' });
   if (!Number.isInteger(card) || !DECK[card]) return res.status(400).json({ error: 'bad_card' });
   if (busy) return res.status(409).json({ error: 'busy' });
 
