@@ -199,22 +199,22 @@ function init(cv,opt={}){
   // ---------- жести: короткі зміщення поверх пози ----------
   const LEN={accent:.5,wink:.45,snort:.6,shake:.8,nod:.5,perk:.4,tilt:1.2},acts=[];
   const G={x:0,y:0,r:0,yaw:0,nod:0,ear:0},R={...G};let gjaw=0,wink=0;
-  const LIM={x:[-26,26],y:[-14,30],r:[-.06,.06],yaw:[-1.25,1.25],nod:[-.5,1.1],ear:[-1.2,1.2]}; // далі обличчя спотворюється
+  const LIM={x:[-26,26],y:[-14,30],r:[-.06,.06],yaw:[-.5,.5],nod:[-.5,1.1],ear:[-1.2,1.2]}; // yaw гне морду окремо від шиї: понад .5 обличчя кривиться, тож повертаємо голову через x та r
   function gesture(n,power=1){
     if(!LEN[n]||state==='sleep'||quietMode&&(n==='snort'||n==='shake'||n==='wink'))return;
     const i=acts.findIndex(a=>a.n===n);if(i>=0)acts.splice(i,1);else if(acts.length>1)acts.shift();
     acts.push({n,t0:now,p:power*(quietMode?.5:1),side:Math.random()<.5?-1:1});
   }
   // пози мовця: Коза переходить між ними в кінці речень
-  const POSE=[{x:-13,yaw:-.6,r:-.02,nod:0},{x:13,yaw:.6,r:.02,nod:0},{x:0,yaw:0,r:0,nod:.35},{x:5,yaw:.2,r:.03,nod:-.1}];
+  const POSE=[{x:-9,yaw:-.18,r:-.016,nod:0},{x:9,yaw:.18,r:.016,nod:0},{x:0,yaw:0,r:0,nod:.2},{x:4,yaw:.08,r:.024,nod:0}];
   const pick=(...w)=>{let q=Math.random();for(const[n,p]of w){if((q-=p)<0)return n}return w[0][0]};
   function gestures(dt){
     const g={x:0,y:0,r:0,yaw:0,nod:0,ear:0};gjaw=0;wink=0;let le=0; // le - різниця між вухами
     for(let i=acts.length;i--;){const a=acts[i],s=now-a.t0,u=s/LEN[a.n],p=a.p;if(u>=1){acts.splice(i,1);continue}const e=Math.sin(u*Math.PI);
       if(a.n==='wink'){wink=ss(0,.09,s)*ss(.42,.30,s);g.r-=.018*e*p;g.y+=3*e*p}
       if(a.n==='snort'){gjaw=.35*Math.abs(Math.sin(28*s))*(1-u)*p;g.nod+=.45*e*p;g.y+=7*e*p;g.ear-=.8*e*p}
-      if(a.n==='shake'){const w=x=>x>0?Math.sin(x*18)*Math.max(0,1-x/.8)*ss(0,.08,x):0;g.yaw+=.75*w(s)*a.side*p;g.x+=5*w(s)*a.side*p;g.ear+=.9*w(s-.08)*p}
-      if(a.n==='accent'){g.nod+=.35*e*p;g.y+=7*e*p;g.x+=6*e*a.side*p;g.yaw+=.22*e*a.side*p;g.ear+=.35*e*p;le+=.5*e*a.side*p} // наголошене слово
+      if(a.n==='shake'){const w=x=>x>0?Math.sin(x*18)*Math.max(0,1-x/.8)*ss(0,.08,x):0;g.yaw+=.35*w(s)*a.side*p;g.x+=8*w(s)*a.side*p;g.r+=.012*w(s)*a.side*p;g.ear+=.9*w(s-.08)*p}
+      if(a.n==='accent'){g.nod+=.15*e*p;g.y+=4*e*p;g.x+=2.5*e*a.side*p;g.r+=.007*e*a.side*p;g.ear+=.3*e*p;le+=.4*e*a.side*p} // наголошене слово
       if(a.n==='nod'){g.nod+=.5*e*p;g.y+=8*e*p}
       if(a.n==='perk'){g.ear+=.9*e*p;g.y-=6*e*p;g.nod-=.15*e*p}
       if(a.n==='tilt'){const h=ss(0,.35,s)*ss(1.2,.8,s);g.r+=.03*h*a.side*p;g.x+=4*h*a.side*p;g.ear+=.35*h*p}}
@@ -224,24 +224,24 @@ function init(cv,opt={}){
   }
   function set(n){if(n===state&&n!=='wake')return;state=n;since=now;nextAct=now+1.2;look=now+3;ball=slow=quiet=phrases=0;api.onstate&&api.onstate(n)}
   function animate(dt){
-    const t=now,s=t-since,lx=foc?foc.x:gx,ly=foc?foc.y:gy,v=vf&&state!=='sleep'?clamp(vf(t)):null,T={x:5*Math.sin(t*.43)+lx*(foc?14:5),y:3*Math.sin(t*.61),r:.010*Math.sin(t*.37),yaw:lx*(foc?1.05:.75)+.18*Math.sin(t*.31),nod:-ly*(foc?.6:.25),lid:.10,glow:.42,dark:0,ear:.12*Math.sin(t*.5),gx:lx,gy:-ly};let k=3;
+    const t=now,s=t-since,lx=foc?foc.x:gx,ly=foc?foc.y:gy,v=vf&&state!=='sleep'?clamp(vf(t)):null,T={x:5*Math.sin(t*.43)+lx*(foc?20:5),y:3*Math.sin(t*.61),r:.010*Math.sin(t*.37)+(foc?lx*.028:0),yaw:lx*.38+.1*Math.sin(t*.31),nod:-ly*(foc?.6:.25),lid:.10,glow:.42,dark:0,ear:.12*Math.sin(t*.5),gx:lx,gy:-ly};let k=3;
     if(state==='sleep'){Object.assign(T,{x:0,y:26+4*Math.sin(t*.95),r:.035,yaw:.1,nod:1.1,lid:1,glow:.02,dark:1,ear:-.7,gx:0,gy:0});k=1.3}
     if(state==='wake'){const q=ss(.2,2,s);Object.assign(T,{y:mix(26,-9,q),r:mix(.035,0,q)+.022*Math.sin(s*9)*ss(1,1.2,s)*ss(2.2,1.6,s),nod:mix(1,-.5,q),lid:s<.6?.7:s<.95?1:s<1.5?.45:0,glow:.05+.40*q,dark:1-q,ear:s>.8&&s<1.9?.9*Math.sin(s*17):.3});k=7;if(s>3)set('idle')}
     const soft=quietMode?.5:1,loud=v!==null&&v>.05;
     if(state==='think'){ // голова кружляє над кулею
-      Object.assign(T,{x:14*Math.sin(t*.95),y:18+6*Math.cos(t*.95),r:.02*Math.sin(t*.6),yaw:.7*Math.sin(t*.95+.6),nod:.72+.12*Math.sin(t*1.3),lid:.42,glow:1,dark:mix(.35,.8,fx),ear:-.25+.2*Math.sin(t*1.7),gx:0,gy:1});k=2.6;
+      Object.assign(T,{x:14*Math.sin(t*.95),y:18+6*Math.cos(t*.95),r:.02*Math.sin(t*.6),yaw:.3*Math.sin(t*.95+.6),nod:.72+.12*Math.sin(t*1.3),lid:.42,glow:1,dark:mix(.35,.8,fx),ear:-.25+.2*Math.sin(t*1.7),gx:0,gy:1});k=2.6;
       if(t>look+.5)look=t+3+Math.random();
-      if(foc||t>look&&!quietMode)Object.assign(T,{y:foc?6:12,nod:foc?.3:.5,lid:.14,gx:lx*(foc?1:0),gy:foc?-ly:0},foc&&{x:6*Math.sin(t*.95),yaw:lx*.6+.25*Math.sin(t*.95)}); // погляд на гостя
+      if(foc||t>look&&!quietMode)Object.assign(T,{y:foc?6:12,nod:foc?.3:.5,lid:.14,gx:lx*(foc?1:0),gy:foc?-ly:0},foc&&{x:6*Math.sin(t*.95),yaw:lx*.3+.12*Math.sin(t*.95)}); // погляд на гостя
       if(t>nextAct){nextAct=t+(quietMode?5:1.5+Math.random()*1.5);gesture(quietMode?'tilt':loud?pick(['tilt',.5],['nod',.3],['perk',.2]):pick(['snort',.3],['shake',.3],['tilt',.25],['perk',.15]))}}
     if(state==='speak'){ // рух іде за голосом: наголос штовхає голову, пауза міняє позу
       const m=v!==null?v:clamp(.5+.5*Math.sin(t*13)*Math.sin(t*3.1+1)+.25*Math.sin(t*21))*ss(-.75,-.3,Math.sin(t*1.25));
       slow+=(m-slow)*(1-Math.exp(-dt*2.5));
-      if(m>slow+.22&&t-lastAcc>.55){lastAcc=t;gesture('accent')}
+      if(m>slow+.22&&t-lastAcc>.9){lastAcc=t;gesture('accent')}
       const was=quiet;quiet=m<.04?quiet+dt:0;
       if(was<=.35&&quiet>.35){pose=(pose+1+(Math.random()*3|0))%4;if(Math.random()<.4)gesture('perk');if(++phrases>=2+(Math.random()*2|0)){phrases=0;ball=t+.8}}
       const o=POSE[pose];
-      Object.assign(T,{x:o.x+lx*3+4*Math.sin(t*.7),y:5*Math.sin(t*.9)-m*4,r:o.r+.012*Math.sin(t*.63),yaw:o.yaw+lx*.3+.2*Math.sin(t*.47),nod:o.nod+.2*Math.sin(t*1.1)-m*.2,lid:.13+.08*Math.sin(t*.8),glow:.7,ear:.3*Math.sin(t*1.6)+.2*Math.sin(t*3.7)});k=3.6;
-      if(foc)Object.assign(T,{x:0,yaw:0,nod:.05,gx:lx,gy:-ly});else if(t<ball&&!quietMode)Object.assign(T,{y:12,nod:.6,lid:.35,gx:0,gy:1}); // погляд у кулю
+      Object.assign(T,{x:o.x+lx*3+3*Math.sin(t*.7),y:4*Math.sin(t*.9)-m*3,r:o.r+.008*Math.sin(t*.63),yaw:o.yaw+lx*.12+.08*Math.sin(t*.47),nod:o.nod+.12*Math.sin(t*1.1)-m*.12,lid:.13+.08*Math.sin(t*.8),glow:.7,ear:.3*Math.sin(t*1.6)+.2*Math.sin(t*3.7)});k=2.2;
+      if(foc)Object.assign(T,{x:0,yaw:0,nod:.05,gx:lx,gy:-ly});else if(t<ball&&!quietMode)Object.assign(T,{y:9,nod:.4,lid:.35,gx:0,gy:1}); // погляд у кулю
       if(v===null)jaw+=(m-jaw)*Math.min(1,dt*20)}
     if(quietMode&&(state==='think'||state==='speak'))for(const n of['x','r','yaw','ear'])T[n]*=soft;
     if(v!==null)jaw+=(clamp(v*(state==='think'?1.3:1))-jaw)*Math.min(1,dt*20); // голос рухає ротом у будь-якому стані

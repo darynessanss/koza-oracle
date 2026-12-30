@@ -35,6 +35,8 @@ try {
     else {
       if (!FREE.has(i) && (n < 85 || n > 120)) bad.push(`слів ${n}, треба 85-120`);
       if (/\d/.test(a.answer)) bad.push('є цифри');
+      const long = Math.max(...a.answer.split(/[.!?…]+/).map(x => x.trim().split(/\s+/).length));
+      if (long > 16) bad.push(`речення на ${long} слів, важко вимовити`);
       const b = BANNED.filter(x => low.includes(x));
       if (b.length) bad.push('заборонене: ' + b.join(', '));
     }

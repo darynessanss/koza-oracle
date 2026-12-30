@@ -9,6 +9,7 @@
   "scripts": {
     "start": "node server/index.js",
     "voices": "node scripts/voices.js",
+    "sound": "node scripts/sound.js",
     "spare": "node scripts/spare.js",
     "check": "node scripts/check.js"
   },

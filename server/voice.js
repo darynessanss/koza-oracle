@@ -4,11 +4,12 @@ const BASE = process.env.ELEVENLABS_BASE_URL || 'https://api.elevenlabs.io'; // 
 const model = () => process.env.ELEVENLABS_MODEL || 'eleven_v4';
 
 // Повертає mp3. Кидає помилку з коротким кодом у message, ключа в ній немає.
-export async function speak(text, { voice = process.env.ELEVENLABS_VOICE_ID, limit = 25_000, signal } = {}) {
+export async function speak(text, { voice = process.env.ELEVENLABS_VOICE_ID, limit = 25_000, signal, use = model(), stability = process.env.ELEVENLABS_STABILITY } = {}) {
   if (!process.env.ELEVENLABS_API_KEY) throw new Error('tts_no_key');
   if (!voice) throw new Error('tts_no_voice');
-  const body = { text, model_id: model() };
-  if (!model().includes('multilingual_v2')) body.language_code = 'uk';
+  const body = { text, model_id: use };
+  if (stability) body.voice_settings = { stability: Number(stability) }; // 0-1: більше - рівніше й передбачуваніше
+  if (!use.includes('multilingual_v2')) body.language_code = 'uk';
   const stop = AbortSignal.timeout(limit);
   let r;
   try {
