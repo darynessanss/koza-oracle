@@ -26,7 +26,7 @@ async function elevenlabs() {
       signal: AbortSignal.timeout(TIMEOUT),
     });
     if (!r.ok) return 'http_' + r.status;
-    const id = process.env.ELEVENLABS_MODEL || 'eleven_v4';
+    const id = process.env.ELEVENLABS_MODEL || 'eleven_multilingual_v2';
     return (await r.json()).some(m => m.model_id === id && m.can_do_text_to_speech !== false) ? 'ok' : 'no_model';
   } catch (e) {
     return e?.name === 'TimeoutError' ? 'timeout' : 'network';

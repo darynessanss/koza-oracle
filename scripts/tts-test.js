@@ -5,7 +5,7 @@ import { writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-const { ELEVENLABS_API_KEY: key, ELEVENLABS_VOICE_ID: voice, ELEVENLABS_MODEL: model = 'eleven_v4' } = process.env;
+const { ELEVENLABS_API_KEY: key, ELEVENLABS_VOICE_ID: voice, ELEVENLABS_MODEL: model = 'eleven_multilingual_v2' } = process.env;
 const stop = msg => { console.error('ПОМИЛКА: ' + msg); process.exit(1); };
 if (!key) stop('у .env немає ELEVENLABS_API_KEY');
 if (!voice) stop('у .env немає ELEVENLABS_VOICE_ID');

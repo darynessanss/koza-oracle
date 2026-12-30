@@ -157,7 +157,7 @@ export async function askOracle(question, card, training) {
 
 - Ключ `ELEVENLABS_API_KEY`, заголовок `xi-api-key`.
 - `POST https://api.elevenlabs.io/v1/text-to-speech/{voice_id}?output_format=mp3_44100_128`, у відповідь приходить аудіо.
-- Модель `eleven_v4`: найвиразніша, понад 90 мов. Запасна `eleven_multilingual_v2`: українська є в її списку мов. Якщо `eleven_v4` недоступна на тарифі, перемкнути через `.env`.
+- Модель `eleven_multilingual_v2`: власниця вибрала її на слух 30.12.2026, бо `eleven_v4` помилялася в наголосах. Повернути `eleven_v4` можна через `ELEVENLABS_MODEL` у `.env`. Після зміни моделі запустити `npm run spare`: він переозвучить усі записи.
 - `language_code: 'uk'` передавати для v4, але **не** для `eleven_multilingual_v2`: вона його не підтримує.
 - `npm run sound` озвучує один текст кількома варіантами, щоб вибрати модель і `ELEVENLABS_STABILITY` на слух.
 - Поля `voice_settings` перед використанням звірити з документацією для обраної моделі. Для старту не передавати, працюють налаштування самого голосу.
@@ -167,7 +167,7 @@ export async function askOracle(question, card, training) {
 ```js
 // server/voice.js
 export async function speak(text) {
-  const model = process.env.ELEVENLABS_MODEL || 'eleven_v4';
+  const model = process.env.ELEVENLABS_MODEL || 'eleven_multilingual_v2';
   const body = { text, model_id: model };
   if (!model.includes('multilingual_v2')) body.language_code = 'uk';
   const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${process.env.ELEVENLABS_VOICE_ID}?output_format=mp3_44100_128`, {

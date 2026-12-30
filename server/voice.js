@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 
 const BASE = process.env.ELEVENLABS_BASE_URL || 'https://api.elevenlabs.io'; // інша адреса лише для тестів
-const model = () => process.env.ELEVENLABS_MODEL || 'eleven_v4';
+const model = () => process.env.ELEVENLABS_MODEL || 'eleven_multilingual_v2';
 
 // Повертає mp3. Кидає помилку з коротким кодом у message, ключа в ній немає.
 export async function speak(text, { voice = process.env.ELEVENLABS_VOICE_ID, limit = 25_000, signal, use = model(), stability = process.env.ELEVENLABS_STABILITY } = {}) {
