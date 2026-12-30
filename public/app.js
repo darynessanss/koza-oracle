@@ -55,15 +55,29 @@ async function api(method,path,body){
 let log=[],wish='';
 const pull=async()=>{const t=await api('GET','/training');log=t.answers;wish=t.wish};
 const HINT=document.querySelector('#log .hint').textContent;
-const sent=p=>p.then(()=>HINT,()=>'Не збереглося: сервер не відповідає.').then(t=>document.querySelector('#log .hint').textContent=t);
-const late={},later=(k,f)=>{clearTimeout(late[k]);late[k]=setTimeout(f,400)}; // пишемо, коли людина перестала друкувати
+const flying=new Set(),sent=p=>{flying.add(p);return p.finally(()=>flying.delete(p)).then(()=>HINT,()=>'Не збереглося: сервер не відповідає.').then(t=>document.querySelector('#log .hint').textContent=t)};
+const late={},later=(k,f)=>{clearTimeout(late[k]?.t);const go=()=>{clearTimeout(late[k].t);delete late[k];f()};late[k]={go,t:setTimeout(go,400)}}; // пишемо, коли людина перестала друкувати
 const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
+// що змінилося в оцінках від останнього відправлення
+const lesson=r=>r.source==='live'&&(r.mark==='good'||r.mark==='bad'&&(r.note||'').trim())?r.mark+(r.mark==='bad'?r.note.trim():''):'';
+function base(said=''){
+  const n=m=>log.filter(r=>r.learned?.mark===m).length,fresh=log.filter(r=>lesson(r)!==(r.learned?r.learned.mark+r.learned.note:'')).length,
+    mute=log.filter(r=>r.source==='live'&&r.mark==='bad'&&!(r.note||'').trim()).length;
+  $('learn').disabled=!fresh;$('learn').textContent='Відправити в базу знань'+(fresh?': '+fresh:'');
+  $('base').textContent=said+`У базі: вдалих ${n('good')}, зауважень ${n('bad')}.`+(fresh?'':' Нових оцінок немає.')+(mute?` Без пояснення «Не те»: ${mute}. Допиши, що не так, інакше в базу не потрапить.`:'');
+}
+$('learn').onclick=async()=>{
+  $('learn').disabled=true;Object.values(late).forEach(l=>l.go()); // недописане зберігаємо негайно
+  try{await Promise.all(flying);const t=await api('POST','/training/learn');log=t.answers;journal();base('Готово, Коза це вивчила. ')}
+  catch{base('Не відправилося: сервер не відповідає. ')}
+};
 function journal(){
+  base();
   $('wish').value=wish;const L=log;
   $('li').replaceChildren(...(L.length?L.map(r=>{
-    const note=el('input',{type:'text',value:r.note||'',placeholder:'Що саме не так?',ariaLabel:'Зауваження',className:'note',hidden:r.mark!=='bad',oninput(){r.note=this.value;later(r.id,()=>sent(api('PATCH','/training/'+r.id,{note:r.note})))}});
-    const mk=(m,t)=>{const b=el('button',{type:'button',className:'pill',textContent:t,onclick(){r.mark=r.mark===m?'':m;sent(api('PATCH','/training/'+r.id,{mark:r.mark}));for(const x of b.parentNode.children)x.setAttribute('aria-pressed',x.dataset.m===r.mark);note.hidden=r.mark!=='bad';if(r.mark==='bad')note.focus()}});b.dataset.m=m;b.setAttribute('aria-pressed',r.mark===m);return b};
-    return el('article',{},el('small',{textContent:`${r.cardName} · ${new Date(r.time).toLocaleString('uk-UA')}${r.source==='spare'?' · запасна: '+r.why:''}`}),el('b',{textContent:r.question}),el('p',{textContent:r.answer}),el('div',{className:'marks'},mk('good','Так і треба'),mk('bad','Не те')),note)}):[el('p',{className:'none',textContent:'Постав Оракулу питання, і його відповідь з’явиться тут текстом. Познач її, і наступні відповіді це врахують.'})]));
+    const note=el('input',{type:'text',value:r.note||'',placeholder:'Що саме не так?',ariaLabel:'Зауваження',className:'note',hidden:r.mark!=='bad',oninput(){r.note=this.value;base();later(r.id,()=>sent(api('PATCH','/training/'+r.id,{note:r.note})))}});
+    const mk=(m,t)=>{const b=el('button',{type:'button',className:'pill',textContent:t,onclick(){r.mark=r.mark===m?'':m;sent(api('PATCH','/training/'+r.id,{mark:r.mark}));base();for(const x of b.parentNode.children)x.setAttribute('aria-pressed',x.dataset.m===r.mark);note.hidden=r.mark!=='bad';if(r.mark==='bad')note.focus()}});b.dataset.m=m;b.setAttribute('aria-pressed',r.mark===m);return b};
+    return el('article',{},el('small',{textContent:`${r.cardName} · ${new Date(r.time).toLocaleString('uk-UA')}${r.source==='spare'?' · запасна: '+r.why:''}`}),el('b',{textContent:r.question}),el('p',{textContent:r.answer}),el('div',{className:'marks'},...(r.source==='live'?[mk('good','Так і треба'),mk('bad','Не те')]:[el('small',{textContent:'Записана заздалегідь, тому в базу не йде.'})])),r.source==='live'?note:'')}):[el('p',{className:'none',textContent:'Постав Оракулу питання, і його відповідь з’явиться тут текстом. Познач її та відправ у базу знань.'})]));
 }
 $('wish').oninput=()=>{wish=$('wish').value;later('wish',()=>sent(api('PUT','/training/wish',{wish})))};
 $('ol').onclick=async()=>{await sent(pull());journal();$('log').showModal()};

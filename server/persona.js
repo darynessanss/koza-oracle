@@ -40,13 +40,13 @@ let used=[];
 const PARTS=['що чекає','від чого відмовитися','випробування'];
 const order=()=>PARTS.map(p=>[Math.random(),p]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]).join(', потім ');
 const humor=()=>{const free=HUMOR.filter(h=>!used.includes(h)),h=free[Math.random()*free.length|0];used=[h,...used].slice(0,4);return h};
-/* training: {wish, recent:[answer], good:[{question,card,answer}], bad:[{answer,note}]} */
+/* training: {wish, recent:[answer], good:[{question,card,answer}], bad:[{question,answer,note}]} */
 /* Повертає {system, user}: характер іде в system, питання гостя - в user */
 export const buildPrompt=(question,c,t={})=>{
   let p=PERSONA;const k=meaning(c);
   if(t.wish)p+='\n\nДОДАТКОВІ ПОБАЖАННЯ ГОСПОДАРЯ ВЕЧОРА ДО МАНЕРИ\n'+t.wish;
   if(t.good?.length)p+='\n\nВІДПОВІДІ, ЯКІ ГОСПОДАРЮ СПОДОБАЛИСЯ (тримай такий тон, але не повторюй образів і фраз)\n'+t.good.map(g=>`Питання: ${g.question}\nКарта: ${g.card}\nВідповідь: ${g.answer}`).join('\n\n');
-  if(t.bad?.length)p+='\n\nЧОГО УНИКАТИ (зауваження до попередніх відповідей)\n'+t.bad.map(b=>'- '+b.note).join('\n');
+  if(t.bad?.length)p+='\n\nЧОГО УНИКАТИ (зауваження господаря до попередніх відповідей: зроби висновок для всіх питань, а не лише для цих)\n'+t.bad.map(b=>`- На питання «${b.question}» відповідь починалася так: «${b.answer.slice(0,160)}…» Що не так: ${b.note}`).join('\n');
   if(t.recent?.length)p+='\n\nЩО ВЖЕ ПРОЗВУЧАЛО ЦЬОГО ВЕЧОРА (від найновішого)\nГості чують одне одного. Не повторюй звідси жартів, образів, ситуацій, предметів, першого й останнього речення, а також зв\'язок, якими вводяться три речі. Випала та сама карта - візьми іншу деталь малюнка. Те саме питання - інший погляд. Це слова для інших людей: не згадуй їх і не натякай на них.\n'+t.recent.map(a=>'- '+a).join('\n');
   const worn=tics(t.recent||[]);
   if(worn.length)p+='\n\nЗАЇЖДЖЕНІ ЗВОРОТИ\nОстаннім часом звучали надто часто. Не починай ними речень і не вживай цих сполук: '+worn.join('; ')+'.';

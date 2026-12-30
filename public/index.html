@@ -57,7 +57,7 @@ svg.i{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-l
 #deck .act{background:#ffe4da26}#deck [aria-selected=true]{background:#fff6f1;color:#4a0a16}
 #deck p{grid-column:1/-1;color:var(--soft);padding:10px}
 #log{inset:auto 20px 20px auto;width:min(480px,calc(100% - 40px));max-height:72%;overflow:auto;color:var(--ink);border:0;padding:24px;margin:0;background:#2a0a10f2}#log::backdrop{background:#0007}
-#log label{font-weight:600;display:block;margin-bottom:8px}#log .hint,#log small,#log .none{color:var(--soft);font-size:14px}#log .hint{margin-top:8px}#log .marks{display:flex;gap:8px;margin-top:4px}#cp{margin-top:16px}.note{width:100%;min-height:46px;border:0;border-radius:99px;padding:0 18px;background:#170309;box-shadow:inset 0 0 0 1px #ffd9cc4d}#log article{border-top:1px solid #ffd9cc33;padding:12px 0;margin-top:12px;display:grid;gap:5px}
+#log label{font-weight:600;display:block;margin-bottom:8px}#log .hint,#log small,#log .none{color:var(--soft);font-size:14px}#log .hint{margin-top:8px}#log .marks{display:flex;gap:8px;margin-top:4px}#cp,#learn{margin-top:16px}#learn:disabled{cursor:default;opacity:.55}.note{width:100%;min-height:46px;border:0;border-radius:99px;padding:0 18px;background:#170309;box-shadow:inset 0 0 0 1px #ffd9cc4d}#log article{border-top:1px solid #ffd9cc33;padding:12px 0;margin-top:12px;display:grid;gap:5px}
 @media(max-aspect-ratio:115/100){body{overflow:auto}#c{position:relative;height:62vh;height:62svh}main{position:relative;width:auto;margin-top:-34px;padding:0 16px 24px}header{padding-top:46px}}
 @media(max-aspect-ratio:115/100){main{background:linear-gradient(#14020a00,#3b0a14 90px,#14020a)}}
 </style>
@@ -82,7 +82,8 @@ svg.i{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-l
 </main>
 <dialog id="log" class="glass"><div class="top"><h2>Тренування характеру</h2><button id="cl" class="pill" type="button">Закрити</button></div>
   <label for="wish">Побажання до манери</label><textarea id="wish" placeholder="Наприклад: гумор ще чорніший, менше метафор"></textarea>
-  <p class="hint">Побажання, вдалі відповіді й зауваження додаються до кожного нового запиту.</p>
+  <p class="hint">Побажання діють одразу. Оцінки й зауваження Коза вивчить, коли відправиш їх у базу знань.</p>
+  <div class="marks"><button id="learn" class="pill" type="button">Відправити в базу знань</button></div><p class="hint" id="base" role="status"></p>
   <div id="li"></div><button id="cp" class="pill" type="button">Скопіювати для чату</button></dialog>
 <script src="scene.js"></script>
 <script src="cards.js"></script>

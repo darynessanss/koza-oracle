@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { health } from './health.js';
 import { cleanQuestion, oracle } from './oracle.js';
 import { mood, readyLines } from './spare.js';
-import { getTraining, setMark, setWish, VOICES } from './store.js';
+import { getTraining, learn, setMark, setWish, VOICES } from './store.js';
 
 const HOST = '127.0.0.1'; // лише цей ноутбук, не 0.0.0.0
 const PORT = Number(process.env.PORT) || 3000;
@@ -33,6 +33,7 @@ app.put('/api/training/wish', (req, res) => {
   setWish(wish);
   res.json({ wish });
 });
+app.post('/api/training/learn', (req, res) => res.json(learn()));
 app.patch('/api/training/:id', (req, res) => {
   const { mark, note } = req.body ?? {}, patch = {};
   if (mark !== undefined) { if (!['', 'good', 'bad'].includes(mark)) return res.status(400).json({ error: 'bad_mark' }); patch.mark = mark; }
