@@ -45,7 +45,7 @@ export function setMark(id, patch) {
   return withMark(r);
 }
 // Те, що додається до промпту: формат чекає buildPrompt, де card - назва карти.
-const RECENT = 12; // стільки останніх відповідей Коза пам'ятає, щоб не повторювати жартів
+const RECENT = 40; // стільки останніх відповідей Коза пам'ятає, щоб не повторювати жартів
 export function lessons() {
   const { wish, answers: all } = getTraining();
   return {
