@@ -103,6 +103,7 @@ $('go').onclick=async()=>{
   }catch(e){console.error(e);$('msg').textContent='Куля затуманилась. Запитай ще раз.'}
   Director.rest(served);busy=false;$('go').disabled=false;
 };
+$('dbg').hidden=!new URLSearchParams(location.search).has('train'); // гості цього рядка не бачать; господарю - адреса з ?train
 $('dbg').onclick=e=>{const s=e.target.dataset.s;if(s&&O&&!busy)O.set(s)};
 $('c').onclick=()=>{Director.unlock();wake()};
 // гість у полі: Коза повертається до нього, а біля порожнього питання ще й озивається
